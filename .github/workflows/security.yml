@@ -25,16 +25,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Audit declared dependencies when present
-        shell: bash
+      - name: Audit runtime and development dependencies
         run: |
-          if [ -f requirements.txt ]; then
-            python -m pip install pip-audit
-            pip-audit -r requirements.txt
-          elif [ -f pyproject.toml ]; then
-            python -m pip install .
-            python -m pip install pip-audit
-            pip-audit
-          else
-            echo "No dependency manifest yet; dependency auditing will activate when one is added."
-          fi
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r requirements-dev.txt

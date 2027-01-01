@@ -274,3 +274,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added a resolver-error burst signal for at least five SERVFAIL, REFUSED, or TIMEOUT responses from the same resolver within 60 seconds.
 - Added tests for burst detection, events spread over time, and resolver error bursts.
 - These are deterministic review signals based only on explicitly imported DNS metadata. High query volume may be normal application behaviour; resolver errors may reflect outages or configuration problems. No attack is confirmed and no automatic DNS capture or external lookup occurs.
+
+## DNS and security-event correlation
+
+- Added `app/services/security_dns_correlation.py` and `POST /api/v1/network/security/event-correlation`.
+- Correlates a bounded, operator-supplied batch of structured security events with successful DNS answer metadata already stored locally.
+- A match requires an exact IP address match and a DNS observation no more than five minutes before the supplied event.
+- If the queried domain also matches an active locally imported domain indicator, the correlation is elevated for human review; this remains an indicator match, not proof of malicious activity.
+- The supplied security-event batch is analysed in memory and is not persisted by this feature. Output excludes usernames, passwords, raw log lines, and packet payloads.
+- Dashboard control added to run DNS correlation beside passive security-event analysis.
+- Shared IP addresses, CDNs, proxies, NAT, address reuse, and incomplete DNS history can produce ambiguous or missed matches. Temporal and address overlap does not prove causation, communication, compromise, or an attack.
+- The endpoint is read-only and performs no account lockout, host blocking, or network configuration changes.

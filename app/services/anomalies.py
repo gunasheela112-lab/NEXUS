@@ -29,7 +29,9 @@ def build_behavioural_anomalies(
                 "severity": "informational",
                 "source": "authorised_discovery_history",
                 "evidence": [str(event.get("message", "Host newly responded."))],
-                "recommended_review": "Confirm whether this host is expected on the authorised subnet.",
+                "recommended_review": (
+                    "Confirm whether this host is expected on the authorised subnet."
+                ),
             })
         elif event_type == "host_ports_changed" and event.get("added_ports"):
             ports = sorted({int(port) for port in event["added_ports"]})
@@ -39,7 +41,9 @@ def build_behavioural_anomalies(
                 "severity": "review",
                 "source": "authorised_discovery_history",
                 "evidence": [f"TCP port {port} newly accepted a connection." for port in ports],
-                "recommended_review": "Verify the service owner, intended exposure, and access restrictions.",
+                "recommended_review": (
+                    "Verify the service owner, intended exposure, and access restrictions."
+                ),
             })
 
     for target in baselines.get("targets", []):
@@ -51,8 +55,13 @@ def build_behavioural_anomalies(
             "category": "health_baseline_deviation",
             "severity": "warning",
             "source": "historical_health_baseline",
-            "evidence": reasons or ["Latest health observation differs from its historical baseline."],
-            "recommended_review": "Repeat the check and inspect gateway, DNS, and upstream connectivity before attributing a cause.",
+            "evidence": reasons or [
+                "Latest health observation differs from its historical baseline."
+            ],
+            "recommended_review": (
+                "Repeat the check and inspect gateway, DNS, and upstream connectivity "
+                "before attributing a cause."
+            ),
         })
 
     anomalies.sort(key=lambda item: (
@@ -69,9 +78,12 @@ def build_behavioural_anomalies(
             "health_baseline": bool(baselines.get("available")),
         },
         "limitations": [
-            "An anomaly is an unusual recorded observation, not proof of malicious activity or an attack.",
-            "Discovery comparisons require two latest scans of the same subnet; a TCP response does not verify a service.",
-            "Health deviations require sufficient historical samples and can reflect ordinary network or workload changes.",
+            "An anomaly is an unusual recorded observation, not proof of malicious activity "
+            "or an attack.",
+            "Discovery comparisons require two latest scans of the same subnet; a TCP "
+            "response does not verify a service.",
+            "Health deviations require sufficient historical samples and can reflect ordinary "
+            "network or workload changes.",
             "No packet payloads are inspected and no network configuration is changed.",
         ],
     }

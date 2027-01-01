@@ -17,6 +17,28 @@ def list_network_interfaces() -> dict[str, object]:
     return {"interfaces": get_network_interfaces()}
 
 
+@router.get("/inventory")
+def list_network_inventory() -> dict[str, object]:
+    """Return a normalised inventory of locally observed network interfaces."""
+    interfaces = get_network_interfaces()
+    devices = [
+        {
+            "identity": interface.get("mac_address") or f"interface:{interface['name']}",
+            "interface": interface["name"],
+            "mac_address": interface.get("mac_address"),
+            "ip_addresses": [
+                address["address"]
+                for address in interface.get("addresses", [])
+                if address.get("family") in ("IPv4", "IPv6")
+            ],
+            "status": "up" if interface.get("is_up") else "down",
+            "speed_mbps": interface.get("speed_mbps", 0),
+        }
+        for interface in interfaces
+    ]
+    return {"devices": devices, "count": len(devices)}
+
+
 @router.get("/connectivity")
 def check_network_connectivity() -> dict[str, object]:
     """Check TCP reachability and connection latency to known public endpoints."""

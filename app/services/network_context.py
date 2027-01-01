@@ -31,17 +31,21 @@ def _windows_configuration() -> tuple[str | None, list[str]]:
     dns_servers: list[str] = []
     reading_dns = False
     for line in output.splitlines():
-        if re.search(r"Default Gateway\s*\.?:", line, re.IGNORECASE):
-            values = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}", line)
+        label, separator, value = line.partition(":")
+        if not separator:
+            if reading_dns and line[:1].isspace():
+                dns_servers.extend(re.findall(r"(?:\d{1,3}\.){3}\d{1,3}", line))
+            else:
+                reading_dns = False
+            continue
+        normalised = re.sub(r"[.\s]", "", label).casefold()
+        values = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}", value)
+        if normalised.endswith("defaultgateway"):
             if values:
                 gateway = values[-1]
             reading_dns = False
-        elif re.search(r"DNS Servers\s*\.?:", line, re.IGNORECASE):
+        elif normalised.endswith("dnsservers"):
             reading_dns = True
-            values = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}", line)
-            dns_servers.extend(values)
-        elif reading_dns and line[:1].isspace():
-            values = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}", line)
             dns_servers.extend(values)
         else:
             reading_dns = False

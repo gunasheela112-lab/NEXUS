@@ -181,20 +181,80 @@ def analyse_dns_intelligence(
                 "review_required": True,
                 "attack_confirmed": False,
             })
-    nxdomain_counts: dict[str, int] = {}
+    # Analyse timestamped behaviour in bounded 60-second windows rather than
+    # treating unrelated events across the entire history as a burst.
+    window_seconds = 60
+    domain_events: dict[str, list[datetime]] = {}
+    nxdomain_events: dict[str, list[datetime]] = {}
+    resolver_errors: dict[str, list[datetime]] = {}
     for event in history["events"]:
+        timestamp = _timestamp(event["queried_at"])
+        domain_events.setdefault(event["query_name"], []).append(timestamp)
         if event["response_code"] == "NXDOMAIN":
-            nxdomain_counts[event["query_name"]] = nxdomain_counts.get(event["query_name"], 0) + 1
-    for name, count in nxdomain_counts.items():
+            nxdomain_events.setdefault(event["query_name"], []).append(timestamp)
+        if event["response_code"] in {"SERVFAIL", "REFUSED", "TIMEOUT"}:
+            resolver = event.get("resolver_ip") or "unspecified"
+            resolver_errors.setdefault(resolver, []).append(timestamp)
+
+    def peak_window(values: list[datetime]) -> tuple[int, datetime, datetime]:
+        ordered = sorted(values)
+        left = 0
+        best = (0, ordered[0], ordered[0])
+        for right, current in enumerate(ordered):
+            while (current - ordered[left]).total_seconds() > window_seconds:
+                left += 1
+            count = right - left + 1
+            if count > best[0]:
+                best = (count, ordered[left], current)
+        return best
+
+    for name, timestamps in domain_events.items():
+        count, first, last = peak_window(timestamps)
+        if count >= 20:
+            findings.append({
+                "signal": "high_dns_query_rate",
+                "query_name": name,
+                "event_count": count,
+                "window_seconds": round((last - first).total_seconds(), 2),
+                "priority": "informational",
+                "review_required": True,
+                "attack_confirmed": False,
+                "evidence": [
+                    f"{count} queries for {name} were recorded within a 60-second window."
+                ],
+            })
+
+    for name, timestamps in nxdomain_events.items():
+        count, first, last = peak_window(timestamps)
         if count >= 5:
             findings.append({
                 "signal": "repeated_dns_nxdomain_responses",
                 "query_name": name,
                 "event_count": count,
+                "window_seconds": round((last - first).total_seconds(), 2),
                 "priority": "informational",
                 "review_required": True,
                 "attack_confirmed": False,
-                "evidence": [f"{count} NXDOMAIN responses were recorded for {name}."],
+                "evidence": [
+                    f"{count} NXDOMAIN responses for {name} were recorded within a 60-second window."
+                ],
+            })
+
+    for resolver, timestamps in resolver_errors.items():
+        count, first, last = peak_window(timestamps)
+        if count >= 5:
+            findings.append({
+                "signal": "dns_resolver_error_burst",
+                "resolver_ip": resolver,
+                "event_count": count,
+                "window_seconds": round((last - first).total_seconds(), 2),
+                "priority": "warning",
+                "review_required": True,
+                "attack_confirmed": False,
+                "evidence": [
+                    f"{count} SERVFAIL, REFUSED, or TIMEOUT responses from resolver "
+                    f"{resolver} were recorded within a 60-second window."
+                ],
             })
     return {
         "events_analysed": history["count"],

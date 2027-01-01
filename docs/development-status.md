@@ -108,3 +108,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Case statuses are explicitly managed as open, acknowledged, or resolved.
 - Added dashboard controls for creating cases, recording notes, and changing case status.
 - Cases require an existing authorised discovery report; no automatic blocking or remediation is performed.
+
+
+## Network health history and trends
+
+- Connectivity checks now record timestamped reachability and latency measurements in SQLite.
+- Added `GET /api/v1/network/health/history` with a bounded history limit.
+- The health history reports sample count, availability percentage, average latency, and latest reachability per monitored target.
+- The dashboard now displays the historical health summary.
+- Each connectivity check remains a bounded TCP connection attempt; it does not prove end-to-end application health.
+- Checks are recorded when `GET /api/v1/network/connectivity` is called; no background scheduler or continuous monitoring has been enabled yet.

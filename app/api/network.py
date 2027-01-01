@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.services.alerts import evaluate_health_alerts, get_alert_history
 from app.services.connectivity import get_connectivity_checks
+from app.services.correlation import build_correlation_analysis
 from app.services.discovery import discover_private_network
 from app.services.discovery_history import (
     get_discovery_events,
@@ -128,6 +129,12 @@ def check_network_connectivity(record: bool = Query(default=True)) -> dict[str, 
         "history": saved,
         "alerts": alert_result,
     }
+
+
+@router.get("/correlation")
+def get_network_correlations() -> dict[str, object]:
+    """Correlate exact shared identifiers across independent observation sources."""
+    return build_correlation_analysis()
 
 
 @router.get("/alerts")

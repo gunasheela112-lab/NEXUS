@@ -21,3 +21,13 @@ The inventory currently represents local network interfaces observed by the mach
 4. Develop evidence-based security signals without treating ordinary network changes as confirmed attacks.
 
 All current monitoring remains read-only. No network configuration changes or automatic blocking are performed.
+
+
+## Historical inventory tracking
+
+- Added persistent inventory scan and observation tables to the existing SQLite database.
+- Added `POST /api/v1/network/inventory/scan` to record currently visible local interfaces.
+- Added `GET /api/v1/network/inventory/history` to report first seen, last seen, observed IP addresses, latest status, and whether an interface appeared in the latest scan.
+- Added a dashboard action and history table for inventory observations.
+
+Presence is based on the latest recorded scan, not continuous monitoring. An interface marked "not seen" may simply be disconnected or unavailable during that scan. Identity uses a MAC address when available and otherwise falls back to the local interface name.

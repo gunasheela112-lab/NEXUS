@@ -13,12 +13,12 @@ from app.services.discovery_history import (
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
-from app.services.investigation_report import build_investigation_report
 from app.services.investigation_cases import (
     create_investigation_case,
     list_investigation_cases,
     update_investigation_case_status,
 )
+from app.services.investigation_report import build_investigation_report
 from app.services.network import get_network_interfaces
 from app.services.security_assessment import assess_network_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles

@@ -1,5 +1,7 @@
 """Passive analysis of supplied, structured security event records."""
 
+# ruff: noqa: E501
+
 from collections import defaultdict
 from datetime import UTC, datetime
 from ipaddress import ip_address
@@ -66,15 +68,25 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
             attempts_by_source[event["source_ip"]].append(event)
 
     for (source, target), timestamps in auth_groups.items():
-        if len(timestamps) < AUTH_FAILURE_THRESHOLD:
+        matching_window = next(
+            (
+                timestamps[index:index + AUTH_FAILURE_THRESHOLD]
+                for index in range(len(timestamps) - AUTH_FAILURE_THRESHOLD + 1)
+                if (
+                    timestamps[index + AUTH_FAILURE_THRESHOLD - 1] - timestamps[index]
+                ).total_seconds() <= WINDOW_SECONDS
+            ),
+            [],
+        )
+        if not matching_window:
             continue
         findings.append({
             "signal": "repeated_authentication_failures",
             "priority": "high" if len(timestamps) >= 10 else "moderate",
             "source_ip": source,
             "target_ip": target,
-            "event_count": len(timestamps),
-            "window_seconds": round((timestamps[-1] - timestamps[0]).total_seconds(), 2),
+            "event_count": len(matching_window),
+            "window_seconds": round((matching_window[-1] - matching_window[0]).total_seconds(), 2),
             "evidence": [
                 f"{len(timestamps)} authentication-failure records were supplied "
                 f"for source {source} and target {target or 'unspecified'}."
@@ -135,6 +147,7 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
         "finding_count": len(findings),
         "thresholds": {
             "authentication_failures": AUTH_FAILURE_THRESHOLD,
+            "authentication_window_seconds": WINDOW_SECONDS,
             "distinct_ports": PORT_DIVERSITY_THRESHOLD,
             "distinct_targets": TARGET_DIVERSITY_THRESHOLD,
         },

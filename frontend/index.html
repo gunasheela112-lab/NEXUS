@@ -59,6 +59,7 @@
     <div class="table-wrap"><table><thead><tr><th>IP address</th><th>TCP ports accepting connections</th><th>Evidence</th></tr></thead><tbody id="discovery-results"><tr><td colspan="3" class="empty">Results will appear here after a scan.</td></tr></tbody></table></div>
     <div id="discovery-limitations" class="muted"></div>
   </section>
+  <section class="panel history"><div class="panel-head"><h3>LAN discovery history</h3><span class="muted" id="discovery-history-status">No authorised scans recorded</span></div><div class="table-wrap"><table><thead><tr><th>IP address</th><th>TCP ports observed</th><th>First seen</th><th>Last seen</th><th>Latest scan</th></tr></thead><tbody id="discovery-history"><tr><td colspan="5" class="empty">Complete an authorised LAN discovery scan to build history.</td></tr></tbody></table></div></section>
   <p class="notice">NEXUS currently performs read-only local network observation. Traffic values are counter differences between saved snapshots, not packet-content inspection. This dashboard does not perform active scanning or change network settings.</p>
 </main>
 <script>
@@ -69,9 +70,9 @@ function safe(value){return String(value??'—').replace(/[&<>"']/g,c=>({'&':'&a
 async function refresh(){
   $('refresh').disabled=true;
   try{
-    const [network,checks,history,traffic,events,inventory]=await Promise.all([
+    const [network,checks,history,traffic,events,inventory,discoveryHistory]=await Promise.all([
       get('/api/v1/network/interfaces'),get('/api/v1/network/connectivity'),
-      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events'),get('/api/v1/network/inventory/history')
+      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events'),get('/api/v1/network/inventory/history'),get('/api/v1/network/discovery/history')
     ]);
     const interfaces=network.interfaces||[],up=interfaces.filter(x=>x.is_up);
     $('interface-count').textContent=interfaces.length;$('up-count').textContent=up.length;
@@ -85,6 +86,8 @@ async function refresh(){
     }).join(''):'<tr><td colspan="4" class="empty">No interfaces detected.</td></tr>';
     $('connectivity').innerHTML=(checks.checks||[]).map(x=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(x.name)+' · '+safe(x.host)+'</strong><span class="'+(x.reachable?'status':'muted')+'">'+(x.reachable?'Reachable':'Unavailable')+'</span></div><div class="muted">'+(x.latency_ms==null?'No latency measurement':safe(x.latency_ms)+' ms')+(x.error?' · '+safe(x.error):'')+'</div></div>').join('')||'<div class="empty">No checks returned.</div>';
     $('history').innerHTML=(history.snapshots||[]).map(x=>'<tr><td>#'+safe(x.id)+'</td><td>'+safe(x.timestamp)+'</td><td>'+((x.interfaces||[]).length)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr>';
+    $('discovery-history-status').textContent=discoveryHistory.count+' hosts across '+discoveryHistory.scans.length+' recent scan(s)';
+    $('discovery-history').innerHTML=(discoveryHistory.hosts||[]).length?discoveryHistory.hosts.map(host=>'<tr><td><strong>'+safe(host.ip_address)+'</strong></td><td>'+safe((host.open_ports||[]).join(', ')||'—')+'</td><td>'+safe(host.first_seen)+'</td><td>'+safe(host.last_seen)+'</td><td><span class="pill">'+(host.present_in_latest_scan?'PRESENT':'NOT SEEN')+'</span></td></tr>').join(''):'<tr><td colspan="5" class="empty">Complete an authorised LAN discovery scan to build history.</td></tr>';
     $('inventory-status').textContent=inventory.count+' identities · latest scan #'+(inventory.latest_scan_id??'—');
     $('inventory-history').innerHTML=(inventory.devices||[]).length?inventory.devices.map(d=>'<tr><td><strong>'+safe(d.identity)+'</strong></td><td>'+safe(d.interface)+'</td><td>'+safe((d.ip_addresses||[]).join(', ')||'—')+'</td><td>'+safe(d.first_seen)+'</td><td>'+safe(d.last_seen)+'</td><td><span class="pill">'+(d.present?'PRESENT':'NOT SEEN')+'</span></td></tr>').join(''):'<tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr>';
     $('event-count').textContent=events.available?events.count+' event(s)':'Waiting for snapshots';
@@ -117,9 +120,10 @@ $('discovery-start').addEventListener('click',async()=>{
     const response=await fetch('/api/v1/network/discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subnet,authorised:true,ports})});
     const result=await response.json();
     if(!response.ok)throw new Error(result.detail||'Discovery request failed.');
-    $('discovery-status').textContent='Completed: '+result.count+' responding host(s) found; '+result.hosts_checked+' addresses checked in '+result.subnet+'.';
+    $('discovery-status').textContent='Completed: '+result.count+' responding host(s) found; '+result.hosts_checked+' addresses checked in '+result.subnet+'. History scan #'+result.history.scan_id+' saved.';
     $('discovery-results').innerHTML=result.hosts.length?result.hosts.map(host=>'<tr><td><strong>'+safe(host.ip_address)+'</strong></td><td>'+safe(host.open_ports.join(', '))+'</td><td>'+safe(host.evidence)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">No hosts accepted connections on the selected ports.</td></tr>';
     $('discovery-limitations').innerHTML='<strong>Limitations</strong><ul>'+result.limitations.map(item=>'<li>'+safe(item)+'</li>').join('')+'</ul>';
+    await refresh();
   }catch(error){
     $('discovery-status').textContent=error.message;
     $('discovery-results').innerHTML='<tr><td colspan="3" class="empty">No results available.</td></tr>';

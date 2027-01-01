@@ -34,7 +34,7 @@ def analyse_traffic_behaviour(
         lambda: {"sent": [], "received": []}
     )
     for index in range(2, len(snapshots)):
-        pair = analyse_traffic_intelligence([snapshots[index], snapshots[index - 1]])
+        pair = analyse_traffic_intelligence(snapshots[index - 1:index + 1])
         if not pair.get("available"):
             continue
         for item in pair.get("interfaces", []):

@@ -101,3 +101,96 @@ def get_discovery_history(db_path: str | Path | None = None) -> dict[str, object
         "hosts": host_list,
         "count": len(host_list),
     }
+
+
+def get_discovery_events(db_path: str | Path | None = None) -> dict[str, object]:
+    """Compare the two newest scans of the same subnet and explain host/port changes."""
+    path = _database_path(db_path)
+    if not path.exists():
+        return {"available": False, "message": "No discovery scans are recorded.", "events": [], "count": 0}
+
+    with sqlite3.connect(path) as connection:
+        connection.row_factory = sqlite3.Row
+        scans = connection.execute(
+            """
+            SELECT id, timestamp, subnet
+            FROM discovery_scans
+            ORDER BY id DESC
+            LIMIT 2
+            """
+        ).fetchall()
+        if len(scans) < 2:
+            return {
+                "available": False,
+                "message": "At least two discovery scans are required.",
+                "events": [],
+                "count": 0,
+            }
+        latest, previous = scans[0], scans[1]
+        if latest["subnet"] != previous["subnet"]:
+            return {
+                "available": False,
+                "message": "The two latest scans cover different subnets; no comparison was made.",
+                "events": [],
+                "count": 0,
+                "from_scan_id": previous["id"],
+                "to_scan_id": latest["id"],
+            }
+        observations = connection.execute(
+            """
+            SELECT scan_id, ip_address, open_ports_json
+            FROM discovery_observations
+            WHERE scan_id IN (?, ?)
+            """,
+            (previous["id"], latest["id"]),
+        ).fetchall()
+
+    old_hosts = {
+        row["ip_address"]: set(json.loads(row["open_ports_json"]))
+        for row in observations
+        if row["scan_id"] == previous["id"]
+    }
+    new_hosts = {
+        row["ip_address"]: set(json.loads(row["open_ports_json"]))
+        for row in observations
+        if row["scan_id"] == latest["id"]
+    }
+    events: list[dict[str, object]] = []
+    for ip_address in sorted(new_hosts.keys() - old_hosts.keys()):
+        events.append({
+            "type": "host_newly_observed",
+            "severity": "info",
+            "ip_address": ip_address,
+            "message": f"{ip_address} responded during the latest authorised scan.",
+        })
+    for ip_address in sorted(old_hosts.keys() - new_hosts.keys()):
+        events.append({
+            "type": "host_not_responding",
+            "severity": "warning",
+            "ip_address": ip_address,
+            "message": (
+                f"{ip_address} did not respond during the latest scan; "
+                "it may be offline or filtering the selected TCP ports."
+            ),
+        })
+    for ip_address in sorted(old_hosts.keys() & new_hosts.keys()):
+        added_ports = sorted(new_hosts[ip_address] - old_hosts[ip_address])
+        removed_ports = sorted(old_hosts[ip_address] - new_hosts[ip_address])
+        if added_ports or removed_ports:
+            events.append({
+                "type": "host_ports_changed",
+                "severity": "info",
+                "ip_address": ip_address,
+                "added_ports": added_ports,
+                "no_longer_responding_ports": removed_ports,
+                "message": f"Observed TCP port responses changed for {ip_address}.",
+            })
+
+    return {
+        "available": True,
+        "from_scan_id": previous["id"],
+        "to_scan_id": latest["id"],
+        "subnet": latest["subnet"],
+        "events": events,
+        "count": len(events),
+    }

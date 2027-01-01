@@ -135,7 +135,8 @@ def evaluate_health_alerts(
                 else:
                     connection.execute(
                         """INSERT INTO active_alerts
-                        (target, alert_type, severity, message, evidence_json, opened_at, updated_at)
+                        (target, alert_type, severity, message, evidence_json, opened_at,
+                         updated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?)""",
                         (target, alert_type, severity, message, encoded, timestamp, timestamp),
                     )
@@ -146,7 +147,8 @@ def evaluate_health_alerts(
                         (target, alert_type, severity, message, encoded, timestamp),
                     )
                     opened.append(
-                        {"target": target, "type": alert_type, "severity": severity, "message": message}
+                        {"target": target, "type": alert_type,
+                         "severity": severity, "message": message}
                     )
 
             for active in existing:
@@ -154,7 +156,9 @@ def evaluate_health_alerts(
                     connection.execute(
                         "DELETE FROM active_alerts WHERE id=?", (active["id"],)
                     )
-                    message = f"{target} {active['alert_type'].replace('_', ' ')} condition has cleared."
+                    message = (
+                        f"{target} {active['alert_type'].replace('_', ' ')} condition has cleared."
+                    )
                     connection.execute(
                         """INSERT INTO alert_events
                         (target, alert_type, event, severity, message, evidence_json, timestamp)
@@ -179,7 +183,8 @@ def get_alert_history(
     with sqlite3.connect(path) as connection:
         connection.row_factory = sqlite3.Row
         tables = connection.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('active_alerts','alert_events')"
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name IN ('active_alerts', 'alert_events')"
         ).fetchall()
         if len(tables) != 2:
             return {"active": [], "events": [], "active_count": 0, "event_count": 0}

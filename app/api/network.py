@@ -46,6 +46,11 @@ from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
 from app.services.traffic_intelligence import analyse_traffic_intelligence
 from app.services.traffic_behaviour import analyse_traffic_behaviour
+from app.services.threat_intelligence import (
+    get_threat_indicators,
+    import_threat_indicators,
+    match_threat_indicators,
+)
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 
@@ -76,6 +81,12 @@ class InvestigationCaseNoteRequest(BaseModel):
     """Analyst-authored note appended to a case activity timeline."""
 
     note: str = Field(min_length=1, max_length=2000)
+
+
+class ThreatIndicatorImportRequest(BaseModel):
+    """Bounded batch of externally sourced threat indicators."""
+
+    indicators: list[dict[str, object]] = Field(min_length=1, max_length=500)
 
 
 class SecurityEventAnalysisRequest(BaseModel):
@@ -317,6 +328,29 @@ def list_combined_network_events() -> dict[str, object]:
         "events": combined,
         "count": len(combined),
     }
+
+@router.post("/security/threat-intelligence/import")
+def import_threat_intelligence(
+    request: ThreatIndicatorImportRequest,
+) -> dict[str, object]:
+    """Import externally sourced indicators for local matching."""
+    try:
+        return import_threat_indicators(request.indicators)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/threat-intelligence")
+def list_threat_intelligence() -> dict[str, object]:
+    """List active imported threat indicators."""
+    return get_threat_indicators()
+
+
+@router.get("/security/threat-intelligence/matches")
+def get_threat_intelligence_matches() -> dict[str, object]:
+    """Match active IP indicators against the latest authorised LAN scan."""
+    return match_threat_indicators()
+
 
 @router.post("/security/event-intelligence")
 def analyse_supplied_security_events(

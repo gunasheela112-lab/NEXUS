@@ -20,3 +20,11 @@ def test_health_endpoint() -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
+
+
+def test_dashboard_endpoint() -> None:
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert "NEXUS | Network Intelligence" in response.text
+    assert "Network overview" in response.text

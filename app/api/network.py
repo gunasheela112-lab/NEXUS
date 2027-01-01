@@ -15,7 +15,7 @@ from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.network import get_network_interfaces
 from app.services.security_assessment import assess_network_events
-from app.services.service_profiles import get_latest_service_profiles
+from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
 from app.services.traffic import compare_network_snapshots
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
@@ -165,6 +165,12 @@ def get_network_security_assessment() -> dict[str, object]:
         "subnet": discovery_events["subnet"],
         "assessment": assess_network_events(discovery_events["events"]),
     }
+
+@router.get("/security/device-roles")
+def get_network_device_roles() -> dict[str, object]:
+    """Return tentative host roles inferred from latest authorised LAN scan."""
+    return get_latest_device_roles()
+
 
 @router.get("/security/service-profiles")
 def get_network_service_profiles() -> dict[str, object]:

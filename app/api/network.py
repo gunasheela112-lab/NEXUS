@@ -50,6 +50,7 @@ from app.services.threat_intelligence import (
     get_threat_indicators,
     import_threat_indicators,
     match_threat_indicators,
+    match_threat_indicators_against_events,
 )
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
@@ -344,6 +345,17 @@ def import_threat_intelligence(
 def list_threat_intelligence() -> dict[str, object]:
     """List active imported threat indicators."""
     return get_threat_indicators()
+
+
+@router.post("/security/threat-intelligence/match-events")
+def match_supplied_events_against_threat_indicators(
+    request: SecurityEventAnalysisRequest,
+) -> dict[str, object]:
+    """Match supplied security log IPs against locally stored threat indicators."""
+    try:
+        return match_threat_indicators_against_events(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/security/threat-intelligence/matches")

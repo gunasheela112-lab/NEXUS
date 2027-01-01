@@ -1,5 +1,7 @@
 """Read-only local default-gateway and DNS configuration discovery."""
 
+# ruff: noqa: E501
+
 import platform
 import re
 import subprocess

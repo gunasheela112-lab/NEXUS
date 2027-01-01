@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.services.connectivity import get_connectivity_checks
 from app.services.discovery import discover_private_network
+from app.services.discovery_history import get_discovery_history, record_discovery_observation
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
@@ -26,15 +27,23 @@ class DiscoveryRequest(BaseModel):
 def discover_network(request: DiscoveryRequest) -> dict[str, object]:
     """Discover responsive hosts in an explicitly authorised private subnet."""
     try:
-        return discover_private_network(
+        result = discover_private_network(
             request.subnet,
             authorised=request.authorised,
             ports=tuple(request.ports),
         )
+        result["history"] = record_discovery_observation(result)
+        return result
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/discovery/history")
+def list_discovery_history() -> dict[str, object]:
+    """Return historical results from completed authorised LAN discovery scans."""
+    return get_discovery_history()
 
 
 @router.get("/interfaces")

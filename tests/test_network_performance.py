@@ -24,6 +24,8 @@ def test_performance_calculates_latency_and_loss(monkeypatch):
     assert first["average_latency_ms"] == 15.0
     assert second["packet_loss_percent"] == 0.0
     assert second["median_latency_ms"] == 40.0
+    assert second["p95_latency_ms"] == 50.0
+    assert second["jitter_estimate_ms"] == 10.0
 
 
 def test_performance_rejects_invalid_sample_count():
@@ -46,3 +48,20 @@ def test_performance_reports_all_failed_samples(monkeypatch):
     result = network_performance.measure_network_performance(samples=2)
     assert all(target["packet_loss_percent"] == 100.0 for target in result["targets"])
     assert all(target["average_latency_ms"] is None for target in result["targets"])
+
+
+
+def test_performance_jitter_unavailable_with_single_successful_sample(monkeypatch):
+    values = iter([
+        {"reachable": True, "latency_ms": 12.0, "error": None},
+        {"reachable": False, "latency_ms": None, "error": "timeout"},
+        {"reachable": False, "latency_ms": None, "error": "timeout"},
+        {"reachable": True, "latency_ms": 15.0, "error": None},
+        {"reachable": False, "latency_ms": None, "error": "timeout"},
+        {"reachable": False, "latency_ms": None, "error": "timeout"},
+    ])
+    monkeypatch.setattr(network_performance, "check_tcp_target", lambda *args: next(values))
+    monkeypatch.setattr(network_performance, "sleep", lambda _: None)
+    result = network_performance.measure_network_performance(samples=3)
+    assert result["targets"][0]["jitter_estimate_ms"] is None
+    assert result["targets"][0]["p95_latency_ms"] == 12.0

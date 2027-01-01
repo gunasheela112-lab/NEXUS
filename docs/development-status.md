@@ -193,3 +193,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - DNS response matching checks the transaction identifier and response flag. This is not DNSSEC validation, resolver authentication, a complete DNS diagnostic, or proof that all applications can resolve names.
 - No gateway, DNS, firewall, or routing settings are modified.
 - Added automated tests for successful and failed gateway checks, DNS responses and timeouts, invalid domains, and configured-context integration.
+
+
+## Advanced traffic intelligence
+
+- Added `app/services/traffic_intelligence.py` to estimate per-interface sent and received Mbps from two timestamped operating-system counter snapshots.
+- Added estimated utilisation percentage when the operating system reports a positive interface link speed.
+- Added review signals for high estimated utilisation, increased interface error counters, increased drop counters, and counter resets/unavailable values.
+- Added `GET /api/v1/network/traffic/intelligence` with a configurable utilisation review threshold (1–100%, default 80%).
+- Dashboard displays rates, estimated utilisation, counter signals, and limitations.
+- A high utilisation estimate is not proof of congestion. The calculation uses the maximum of sent/received rates against the reported link speed; virtual and wireless interface speeds may be unavailable or dynamic.
+- This feature does not inspect packet contents, identify applications, prove malicious activity, or modify network settings.
+- Added tests for throughput calculation, utilisation threshold, error/drop counters, counter resets, and timestamp validation.

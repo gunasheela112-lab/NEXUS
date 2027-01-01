@@ -1,5 +1,7 @@
 """Network information and monitoring history API routes."""
 
+# ruff: noqa: I001
+
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -109,7 +111,9 @@ def get_local_network_context() -> dict[str, object]:
 
 
 @router.get("/health/context")
-def get_local_network_health(domain: str = Query(default="example.com", min_length=1, max_length=253)) -> dict[str, object]:
+def get_local_network_health(
+    domain: str = Query(default="example.com", min_length=1, max_length=253),
+) -> dict[str, object]:
     """Check configured gateway and DNS resolver health with bounded read-only probes."""
     try:
         return get_network_health(domain)

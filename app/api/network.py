@@ -32,6 +32,7 @@ from app.services.investigation_cases import (
 )
 from app.services.investigation_report import build_investigation_report
 from app.services.network import get_network_interfaces
+from app.services.network_context import get_network_context
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
@@ -98,6 +99,12 @@ def discover_network(request: DiscoveryRequest) -> dict[str, object]:
 def list_discovery_history() -> dict[str, object]:
     """Return historical results from completed authorised LAN discovery scans."""
     return get_discovery_history()
+
+
+@router.get("/context")
+def get_local_network_context() -> dict[str, object]:
+    """Return configured local gateway and DNS settings without probing them."""
+    return get_network_context()
 
 
 @router.get("/interfaces")

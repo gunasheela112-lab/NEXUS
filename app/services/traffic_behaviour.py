@@ -79,10 +79,50 @@ def analyse_traffic_behaviour(
             if unusual:
                 deviations.append(f"unusual_{key}_traffic_growth")
 
+        sent_rate = item.get("sent_mbps")
+        received_rate = item.get("received_mbps")
+        dominant_rate = max(
+            (rate for rate in (sent_rate, received_rate) if isinstance(rate, (int, float))),
+            default=None,
+        )
+        lower_rate = min(
+            (rate for rate in (sent_rate, received_rate) if isinstance(rate, (int, float))),
+            default=None,
+        )
+        imbalance_ratio = (
+            round(dominant_rate / max(lower_rate, 0.1), 2)
+            if dominant_rate is not None and lower_rate is not None
+            else None
+        )
+        directional_imbalance = bool(
+            dominant_rate is not None
+            and lower_rate is not None
+            and dominant_rate >= 1.0
+            and imbalance_ratio is not None
+            and imbalance_ratio >= 5.0
+        )
+        if directional_imbalance:
+            deviations.append("directional_traffic_imbalance")
+
         results.append({
             "interface": item["name"],
             "sent": metrics["sent"],
             "received": metrics["received"],
+            "directional_imbalance": {
+                "detected": directional_imbalance,
+                "ratio": imbalance_ratio,
+                "threshold_ratio": 5.0,
+                "minimum_dominant_rate_mbps": 1.0,
+                "dominant_direction": (
+                    "sent" if isinstance(sent_rate, (int, float))
+                    and isinstance(received_rate, (int, float))
+                    and sent_rate > received_rate
+                    else "received" if isinstance(received_rate, (int, float))
+                    and isinstance(sent_rate, (int, float))
+                    and received_rate > sent_rate
+                    else None
+                ),
+            },
             "deviations": deviations,
             "review_required": bool(deviations),
             "interpretation": (
@@ -111,6 +151,9 @@ def analyse_traffic_behaviour(
         ),
         "limitations": [
             "At least the configured number of earlier valid rate samples is required per direction.",
+            "A directional traffic imbalance is a review signal only; backups, streaming, downloads, uploads, and normal application workloads can be asymmetric.",
+            "The imbalance heuristic requires a 5:1 direction ratio and at least 1 Mbps in the dominant direction; it is not a data-exfiltration detector.",
+            "Interface counters cannot attribute traffic to individual devices or applications.",
             "A deviation is a statistical review signal, not proof of an attack or application identity.",
             "Irregular snapshot intervals and changing network workloads affect comparisons.",
             "Missing counters, interface renames, and counter resets can reduce available samples.",

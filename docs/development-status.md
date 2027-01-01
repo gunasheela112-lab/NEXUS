@@ -239,3 +239,16 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The endpoint analyses submitted records in memory and does not persist them. No live network probing, packet capture, account lockout, host blocking, or configuration changes are performed.
 - Indicators are deterministic pattern matches, not proof of attack, successful access, malicious intent, or compromise. Approved scanners and monitoring systems may create similar patterns.
 - Added tests for repeated failures, distinct-port patterns, broad-target patterns, threshold behaviour, invalid input, and batch-size limits.
+
+
+## External threat intelligence foundation
+
+- Added `app/services/threat_intelligence.py` for validated storage, expiry handling, source attribution, confidence metadata, and local indicator matching.
+- Supports public IP and DNS hostname indicators; private, loopback, and otherwise non-global IPs are rejected for imported threat-feed entries.
+- Added APIs to import up to 500 indicators, list active indicators, and match active IP indicators against supplied security event records.
+- Added a dashboard JSON import panel and local matching of event source/target IPs against imported indicators.
+- IP matching is performed locally; no local addresses or event records are sent to an external provider. No feed is fetched automatically.
+- Domain indicators are stored and validated, but domain matching is deferred until NEXUS has trustworthy DNS query history.
+- A match is an indicator overlap requiring analyst review; it does not prove communication, compromise, or malicious intent.
+- Imported feed confidence is source-supplied metadata, not a NEXUS-calculated probability. Expired indicators are excluded from active results.
+- Added tests for normalisation, validation, expiry, upsert behaviour, local discovery matching availability, and event-log IP matching.

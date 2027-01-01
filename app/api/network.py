@@ -1,8 +1,10 @@
 """Network information and monitoring history API routes."""
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from app.services.connectivity import get_connectivity_checks
+from app.services.discovery import discover_private_network
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
@@ -10,6 +12,29 @@ from app.services.network import get_network_interfaces
 from app.services.traffic import compare_network_snapshots
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
+
+
+class DiscoveryRequest(BaseModel):
+    """Explicitly scoped and authorised LAN discovery request."""
+
+    subnet: str
+    authorised: bool = False
+    ports: list[int] = Field(default=[22, 80, 443, 8080], max_length=8)
+
+
+@router.post("/discovery")
+def discover_network(request: DiscoveryRequest) -> dict[str, object]:
+    """Discover responsive hosts in an explicitly authorised private subnet."""
+    try:
+        return discover_private_network(
+            request.subnet,
+            authorised=request.authorised,
+            ports=tuple(request.ports),
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/interfaces")

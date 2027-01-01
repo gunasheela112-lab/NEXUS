@@ -217,3 +217,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Baselines can be affected by irregular snapshot intervals, changing workloads, missing counters, interface renames, and counter resets.
 - Analysis uses saved operating-system counters only; it does not capture packet payloads or change network settings.
 - Added tests for insufficient history, baseline sample exclusion, unusual growth, and parameter validation.
+
+
+## Service exposure change intelligence
+
+- Added `app/services/exposure_intelligence.py` to identify newly responding selected TCP ports associated with common remote-access and file-sharing services.
+- Added `GET /api/v1/network/security/exposure-intelligence` and a dashboard panel with per-host evidence and recommended analyst review.
+- Compares only the two latest completed authorised scans of the same subnet; no conclusion is drawn when comparable scans are unavailable.
+- Review priority is a deterministic triage label based on the newly responding port category, not an attack probability or vulnerability score.
+- A TCP response does not verify the running service, version, access controls, exploitability, or compromise.
+- This is not a port-scan detector: it analyses changes in the bounded authorised discovery records. It does not capture payloads or modify network settings.
+- Added tests for newly observed remote-access services, unlisted ports, insufficient history, and Telnet exposure prioritisation.

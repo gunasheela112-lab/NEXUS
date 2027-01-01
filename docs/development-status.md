@@ -1,3 +1,23 @@
 # NEXUS Development Status
 
-The initial application foundation is committed. Automated checks validate Python compilation, API tests, code quality, and declared dependency security.
+## Implemented
+
+- Read-only local network interface discovery, including IPv4/IPv6 addresses, hardware (MAC) addresses, link status, speed, MTU, and traffic counters.
+- TCP connectivity checks to configured public endpoints.
+- SQLite-backed network snapshots and traffic-counter comparisons.
+- Explainable network change events between the two newest snapshots.
+- Local interface inventory API at `GET /api/v1/network/inventory`.
+- Browser monitoring dashboard with interface, event, connectivity, traffic, and history views.
+
+## Inventory identity notes
+
+The inventory currently represents local network interfaces observed by the machine running NEXUS. A MAC address is used as the identity when available; otherwise, the interface name is used as a fallback. This is not yet a scan of every device on the LAN, and a MAC address alone is not proof of a physical device's identity.
+
+## Next milestones
+
+1. Add historical inventory observations so NEXUS can identify newly seen and no-longer-seen local interfaces over time.
+2. Add authorised LAN discovery with explicit scope and safe rate limits.
+3. Correlate inventory changes with connectivity and network events.
+4. Develop evidence-based security signals without treating ordinary network changes as confirmed attacks.
+
+All current monitoring remains read-only. No network configuration changes or automatic blocking are performed.

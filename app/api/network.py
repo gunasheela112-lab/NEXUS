@@ -40,6 +40,7 @@ from app.services.investigation_cases import (
 )
 from app.services.investigation_report import build_investigation_report
 from app.services.network import get_network_interfaces
+from app.services.network_behaviour import build_network_behaviour_intelligence
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
 from app.services.network_performance import measure_network_performance
@@ -106,6 +107,12 @@ class SecurityEventAnalysisRequest(BaseModel):
     """A bounded batch of structured security events supplied for analysis."""
 
     events: list[dict[str, object]] = Field(min_length=1, max_length=500)
+
+
+class NetworkBehaviourRequest(SecurityEventAnalysisRequest):
+    """Security events with optional operator-trusted source annotations."""
+
+    trusted_sources: list[str] = Field(default_factory=list, max_length=50)
 
 
 class DiscoveryRequest(BaseModel):
@@ -406,6 +413,20 @@ def analyse_supplied_security_events(
     """Analyse supplied security events without probing or retaining them."""
     try:
         return analyse_security_events(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/security/behaviour-intelligence")
+def get_network_behaviour_intelligence(
+    request: NetworkBehaviourRequest,
+) -> dict[str, object]:
+    """Combine supplied security events with local DNS and historical anomaly evidence."""
+    try:
+        return build_network_behaviour_intelligence(
+            request.events,
+            trusted_sources=request.trusted_sources,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -1,5 +1,7 @@
 """Tests for unified incident intelligence timeline."""
 
+# ruff: noqa: E501
+
 from app.services import incident_intelligence
 
 

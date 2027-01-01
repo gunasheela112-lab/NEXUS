@@ -42,6 +42,7 @@ from app.services.security_assessment import assess_network_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
 from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
+from app.services.traffic_intelligence import analyse_traffic_intelligence
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 
@@ -348,6 +349,20 @@ def get_network_service_profiles() -> dict[str, object]:
 def compare_network_traffic() -> dict[str, object]:
     """Compare traffic counters between the two most recent snapshots."""
     return compare_network_snapshots(get_network_snapshots(limit=2))
+
+
+@router.get("/traffic/intelligence")
+def get_network_traffic_intelligence(
+    utilisation_warning_percent: float = Query(default=80, ge=1, le=100),
+) -> dict[str, object]:
+    """Analyse historical interface throughput and counter-based review signals."""
+    try:
+        return analyse_traffic_intelligence(
+            get_network_snapshots(limit=2),
+            utilisation_warning_percent=utilisation_warning_percent,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/security/incidents")

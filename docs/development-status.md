@@ -31,3 +31,13 @@ All current monitoring remains read-only. No network configuration changes or au
 - Added a dashboard action and history table for inventory observations.
 
 Presence is based on the latest recorded scan, not continuous monitoring. An interface marked "not seen" may simply be disconnected or unavailable during that scan. Identity uses a MAC address when available and otherwise falls back to the local interface name.
+
+
+## Authorised LAN discovery history
+
+- Completed, explicitly authorised private-subnet discovery scans are now stored in SQLite.
+- Added `GET /api/v1/network/discovery/history` to report recent scans and first/last sightings of responding IP addresses.
+- The dashboard now displays discovered IPs, observed TCP ports, first/last seen timestamps, and whether each IP responded in the latest scan.
+- History records IP addresses and selected open TCP ports only; it does not store packet payloads or claim a confirmed physical-device identity.
+- A host marked "not seen" may be offline, filtered, or no longer responding on the selected ports. It is not proof that the device has been removed.
+

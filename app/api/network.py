@@ -15,6 +15,7 @@ from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.network import get_network_interfaces
 from app.services.traffic import compare_network_snapshots
+from app.services.security_assessment import assess_network_events
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 
@@ -144,6 +145,24 @@ def list_combined_network_events() -> dict[str, object]:
         "discovery_events": discovery_events,
         "events": combined,
         "count": len(combined),
+    }
+
+@router.get("/security/assessment")
+def get_network_security_assessment() -> dict[str, object]:
+    """Assess the latest same-subnet discovery changes for human security review."""
+    discovery_events = get_discovery_events()
+    if not discovery_events.get("available", False):
+        return {
+            "available": False,
+            "message": discovery_events.get("message", "Two comparable scans are required."),
+            "assessment": assess_network_events([]),
+        }
+    return {
+        "available": True,
+        "from_scan_id": discovery_events["from_scan_id"],
+        "to_scan_id": discovery_events["to_scan_id"],
+        "subnet": discovery_events["subnet"],
+        "assessment": assess_network_events(discovery_events["events"]),
     }
 
 @router.get("/traffic")

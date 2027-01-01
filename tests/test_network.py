@@ -105,3 +105,38 @@ def test_inventory_history_endpoint(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json() == expected
+
+
+
+def test_discovery_endpoint_records_completed_scan(monkeypatch) -> None:
+    discovered = {
+        "subnet": "192.168.1.0/24",
+        "method": "bounded_tcp_connect",
+        "ports_checked": [80],
+        "hosts_checked": 254,
+        "count": 1,
+        "hosts": [{"ip_address": "192.168.1.10", "open_ports": [80], "evidence": "TCP accepted"}],
+        "limitations": [],
+    }
+    saved = {"scan_id": 7, "timestamp": "2027-01-01T00:00:00+00:00", "count": 1}
+    monkeypatch.setattr(network, "discover_private_network", lambda *args, **kwargs: discovered)
+    monkeypatch.setattr(network, "record_discovery_observation", lambda result: saved)
+
+    response = client.post(
+        "/api/v1/network/discovery",
+        json={"subnet": "192.168.1.0/24", "authorised": True, "ports": [80]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["history"] == saved
+    assert response.json()["hosts"] == discovered["hosts"]
+
+
+def test_discovery_history_endpoint(monkeypatch) -> None:
+    expected = {"latest_scan_id": 7, "scans": [], "hosts": [], "count": 0}
+    monkeypatch.setattr(network, "get_discovery_history", lambda: expected)
+
+    response = client.get("/api/v1/network/discovery/history")
+
+    assert response.status_code == 200
+    assert response.json() == expected

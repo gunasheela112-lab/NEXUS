@@ -5,7 +5,11 @@ from pydantic import BaseModel, Field
 
 from app.services.connectivity import get_connectivity_checks
 from app.services.discovery import discover_private_network
-from app.services.discovery_history import get_discovery_history, record_discovery_observation
+from app.services.discovery_history import (
+    get_discovery_events,
+    get_discovery_history,
+    record_discovery_observation,
+)
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
@@ -119,6 +123,28 @@ def list_network_events() -> dict[str, object]:
     """Detect explainable changes between the two most recent snapshots."""
     return detect_network_events(get_network_snapshots(limit=2))
 
+
+@router.get("/events/combined")
+def list_combined_network_events() -> dict[str, object]:
+    """Combine local interface changes with authorised LAN discovery changes."""
+    network_events = detect_network_events(get_network_snapshots(limit=2))
+    discovery_events = get_discovery_events()
+    combined = [
+        {"source": "local_interface", **event}
+        for event in network_events.get("events", [])
+    ]
+    combined.extend(
+        {"source": "authorised_lan_discovery", **event}
+        for event in discovery_events.get("events", [])
+    )
+    return {
+        "available": network_events.get("available", False)
+        or discovery_events.get("available", False),
+        "network_events": network_events,
+        "discovery_events": discovery_events,
+        "events": combined,
+        "count": len(combined),
+    }
 
 @router.get("/traffic")
 def compare_network_traffic() -> dict[str, object]:

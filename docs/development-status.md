@@ -140,3 +140,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The dashboard displays baseline availability, median latency, latest measurements, and any deviations requiring review.
 - Deviation detection is deterministic and descriptive, not a predictive machine-learning model. A deviation does not prove an outage cause, compromise, or attack.
 - Baselines are calculated from locally stored health history and improve as scheduled monitoring or manual connectivity checks collect more samples.
+
+## Behavioural anomaly intelligence
+
+- Added `app/services/anomalies.py` to combine authorised LAN discovery changes with historical health-baseline deviations.
+- Added `GET /api/v1/network/anomalies` and a dashboard panel for new host observations, newly responding TCP ports, and health-baseline deviations.
+- Each signal includes its entity, category, source, evidence, severity, and a suggested human review step.
+- The analysis is deterministic and uses existing recorded history; it does not train a predictive model or continuously inspect traffic.
+- Two latest discovery scans must cover the same subnet for discovery comparisons. Health deviations require sufficient earlier samples.
+- An anomaly is an unusual recorded observation, not proof of malicious activity, an unauthorised device, a vulnerability, or an attack. NEXUS remains read-only and does not collect packet payloads or change network settings.

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>NEXUS | Network Intelligence</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#18263b;--line:#26364d;--text:#e8eef7;--muted:#93a4ba;--accent:#58c4b7;--blue:#77a9ff;--warn:#f3bd65}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#18304a 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+    header{display:flex;align-items:center;justify-content:space-between;padding:22px max(5vw,22px);border-bottom:1px solid var(--line);background:#0b1220cc}
+    .brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid var(--accent);border-radius:12px;display:grid;place-items:center;color:var(--accent);font-weight:800}
+    h1{font-size:18px;margin:0;letter-spacing:2px}header p{margin:2px 0 0;color:var(--muted);font-size:12px}
+    main{max-width:1200px;margin:32px auto;padding:0 22px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:24px}
+    h2{font-size:25px;margin:0 0 5px}.sub{color:var(--muted);margin:0}.actions{display:flex;gap:10px;flex-wrap:wrap}
+    button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:9px;cursor:pointer;font-weight:600}
+    button.primary{background:var(--accent);border-color:var(--accent);color:#06201e}button:disabled{opacity:.55;cursor:wait}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.card,.panel{background:linear-gradient(145deg,var(--panel),#101a2a);border:1px solid var(--line);border-radius:14px;padding:18px}
+    .metric-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}.metric{font-size:29px;font-weight:700;margin-top:8px}.metric-note{font-size:12px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}.panel h3{margin:0 0 14px;font-size:16px}.panel-head{display:flex;justify-content:space-between;align-items:center}
+    .status{color:var(--accent);font-size:12px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}
+    .pill{padding:3px 8px;border-radius:20px;background:#173c3a;color:#83e0d3;font-size:11px}.muted{color:var(--muted)}.empty{padding:22px;text-align:center;color:var(--muted)}
+    .traffic-row{margin:14px 0}.traffic-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}.bar{height:8px;background:#26364d;border-radius:8px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--blue));border-radius:8px}
+    .history{margin-top:16px}.notice{color:var(--muted);font-size:12px;margin-top:20px}
+    @media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.top{align-items:start;flex-direction:column}}
+    @media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.metric{font-size:23px}.card{padding:13px}header{padding:16px 20px}}
+  </style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">N</div><div><h1>NEXUS</h1><p>NETWORK &amp; CYBERSECURITY INTELLIGENCE</p></div></div><span class="pill" id="app-status">CONNECTING</span></header>
+<main>
+  <section class="top"><div><h2>Network overview</h2><p class="sub">Live local interface and connectivity observations.</p></div><div class="actions"><button id="refresh">Refresh data</button><button class="primary" id="snapshot">Save snapshot</button></div></section>
+  <section class="cards">
+    <article class="card"><div class="metric-label">Interfaces</div><div class="metric" id="interface-count">—</div><div class="metric-note">Detected on this machine</div></article>
+    <article class="card"><div class="metric-label">Interfaces up</div><div class="metric" id="up-count">—</div><div class="metric-note">Currently operational</div></article>
+    <article class="card"><div class="metric-label">Connectivity</div><div class="metric" id="connectivity-count">—</div><div class="metric-note" id="connectivity-note">Reachable checks</div></article>
+    <article class="card"><div class="metric-label">Saved snapshots</div><div class="metric" id="snapshot-count">—</div><div class="metric-note">Monitoring history</div></article>
+  </section>
+  <section class="grid">
+    <article class="panel"><div class="panel-head"><h3>Network interfaces</h3><span class="status" id="interface-status">Awaiting data</span></div><div class="table-wrap"><table><thead><tr><th>Interface</th><th>Status</th><th>IP address</th><th>Speed</th></tr></thead><tbody id="interfaces"><tr><td colspan="4" class="empty">Loading interfaces…</td></tr></tbody></table></div></article>
+    <article class="panel"><h3>Connectivity checks</h3><div id="connectivity"><div class="empty">Checking endpoints…</div></div></article>
+  </section>
+  <section class="panel history"><div class="panel-head"><h3>Traffic since previous snapshot</h3><span class="muted" id="traffic-period">No comparison yet</span></div><div id="traffic"><div class="empty">Save at least two snapshots to compare traffic.</div></div></section>
+  <section class="panel history"><div class="panel-head"><h3>Recent monitoring history</h3><span class="muted" id="history-status">Latest 5 snapshots</span></div><div class="table-wrap"><table><thead><tr><th>Snapshot</th><th>Captured at (UTC)</th><th>Interfaces</th></tr></thead><tbody id="history"><tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr></tbody></table></div></section>
+  <p class="notice">NEXUS currently performs read-only local network observation. Traffic values are counter differences between saved snapshots, not packet-content inspection. This dashboard does not perform active scanning or change network settings.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = value => Number(value || 0).toLocaleString();
+async function get(path){const response=await fetch(path);if(!response.ok)throw new Error('Request failed: '+path);return response.json();}
+function safe(value){return String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function refresh(){
+  $('refresh').disabled=true;
+  try{
+    const [network,checks,history,traffic]=await Promise.all([
+      get('/api/v1/network/interfaces'),get('/api/v1/network/connectivity'),
+      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic')
+    ]);
+    const interfaces=network.interfaces||[],up=interfaces.filter(x=>x.is_up);
+    $('interface-count').textContent=interfaces.length;$('up-count').textContent=up.length;
+    $('connectivity-count').textContent=checks.reachable_count+'/'+checks.total_count;
+    $('connectivity-note').textContent=checks.reachable_count===checks.total_count?'All configured checks reachable':'Reachability needs attention';
+    $('snapshot-count').textContent=history.count;$('app-status').textContent='API ONLINE';
+    $('interface-status').textContent='Updated '+new Date().toLocaleTimeString();
+    $('interfaces').innerHTML=interfaces.length?interfaces.map(x=>{
+      const ip=(x.addresses||[]).map(a=>a.family+': '+a.address).join('<br>')||'—';
+      return '<tr><td><strong>'+safe(x.name)+'</strong></td><td><span class="pill">'+(x.is_up?'UP':'DOWN')+'</span></td><td>'+ip+'</td><td>'+fmt(x.speed_mbps)+' Mbps</td></tr>';
+    }).join(''):'<tr><td colspan="4" class="empty">No interfaces detected.</td></tr>';
+    $('connectivity').innerHTML=(checks.checks||[]).map(x=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(x.target)+'</strong><span class="'+(x.reachable?'status':'muted')+'">'+(x.reachable?'Reachable':'Unavailable')+'</span></div><div class="muted">'+(x.latency_ms==null?'No latency measurement':safe(x.latency_ms)+' ms')+(x.error?' · '+safe(x.error):'')+'</div></div>').join('')||'<div class="empty">No checks returned.</div>';
+    $('history').innerHTML=(history.snapshots||[]).map(x=>'<tr><td>#'+safe(x.id)+'</td><td>'+safe(x.timestamp)+'</td><td>'+((x.interfaces||[]).length)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr>';
+    $('traffic-period').textContent=traffic.available?'Snapshot #'+traffic.from_snapshot_id+' → #'+traffic.to_snapshot_id:'Waiting for another snapshot';
+    $('traffic').innerHTML=traffic.available&&traffic.interfaces.length?traffic.interfaces.map(x=>{
+      const d=x.deltas||{},v=d.bytes_received??0,s=d.bytes_sent??0,max=Math.max(v,s,1);
+      return '<div class="traffic-row"><div class="traffic-label"><strong>'+safe(x.name)+'</strong><span class="muted">'+safe(x.status)+'</span></div><div class="traffic-label"><span>Received: '+(d.bytes_received==null?'N/A':fmt(v)+' B')+'</span><span>Sent: '+(d.bytes_sent==null?'N/A':fmt(s)+' B')+'</span></div><div class="bar"><span style="width:'+(100*v/max)+'%"></span></div>'+(x.counter_resets.length?'<div class="muted">Counter reset: '+safe(x.counter_resets.join(', '))+'</div>':'')+'</div>';
+    }).join(''):'<div class="empty">'+(traffic.available?'No matching interfaces to compare.':'Save at least two snapshots to compare traffic.')+'</div>';
+  }catch(error){$('app-status').textContent='API ERROR';$('interface-status').textContent=error.message;}
+  finally{$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',refresh);
+$('snapshot').addEventListener('click',async()=>{const button=$('snapshot');button.disabled=true;try{await fetch('/api/v1/network/snapshots',{method:'POST'}).then(r=>{if(!r.ok)throw new Error('Could not save snapshot');return r.json();});await refresh();button.textContent='Snapshot saved';setTimeout(()=>button.textContent='Save snapshot',1800);}catch(e){$('app-status').textContent='SAVE FAILED';}finally{button.disabled=false;}});
+refresh();
+</script>
+</body>
+</html>

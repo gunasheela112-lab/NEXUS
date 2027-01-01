@@ -44,7 +44,6 @@ def analyse_root_causes(
         })
 
     if failed:
-        names = [str(item["name"]) for item in failed]
         evidence = [
             f"{item['name']}: {item['consecutive_failures']} consecutive failed checks."
             for item in failed

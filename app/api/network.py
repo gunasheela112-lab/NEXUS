@@ -4,8 +4,8 @@ from fastapi import APIRouter, Query
 
 from app.services.connectivity import get_connectivity_checks
 from app.services.history import get_network_snapshots, save_network_snapshot
-from app.services.traffic import compare_network_snapshots
 from app.services.network import get_network_interfaces
+from app.services.traffic import compare_network_snapshots
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 

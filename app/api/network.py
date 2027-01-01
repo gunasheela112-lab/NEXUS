@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from app.services.alerts import evaluate_health_alerts, get_alert_history
 from app.services.anomalies import build_behavioural_anomalies
 from app.services.baselines import analyse_network_baselines
+from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
 from app.services.diagnostics import (
@@ -61,6 +62,11 @@ class InvestigationCaseStatusRequest(BaseModel):
     """Explicit case workflow status update."""
 
     status: str
+
+class InvestigationCaseNoteRequest(BaseModel):
+    """Analyst-authored note appended to a case activity timeline."""
+
+    note: str = Field(min_length=1, max_length=2000)
 
 
 class DiscoveryRequest(BaseModel):
@@ -344,6 +350,28 @@ def list_network_investigation_cases() -> dict[str, object]:
     return list_investigation_cases()
 
 
+@router.get("/security/cases/{case_id}/activity")
+def get_network_investigation_case_activity(case_id: int) -> dict[str, object]:
+    """Return the append-only activity history for a case."""
+    try:
+        return get_case_activity(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/security/cases/{case_id}/activity")
+def add_network_investigation_case_note(
+    case_id: int, request: InvestigationCaseNoteRequest
+) -> dict[str, object]:
+    """Append an analyst note without changing the evidence snapshot."""
+    try:
+        return record_case_activity(case_id, "analyst_note", request.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.patch("/security/cases/{case_id}")
 def change_network_investigation_case_status(
     case_id: int,
@@ -351,7 +379,13 @@ def change_network_investigation_case_status(
 ) -> dict[str, object]:
     """Update a case status after an explicit user decision."""
     try:
-        return update_investigation_case_status(case_id, request.status)
+        updated = update_investigation_case_status(case_id, request.status)
+        record_case_activity(
+            case_id,
+            "status_changed",
+            f"Case status set to {request.status} by an explicit analyst action.",
+        )
+        return updated
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LookupError as exc:

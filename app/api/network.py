@@ -30,6 +30,7 @@ from app.services.investigation_cases import (
 )
 from app.services.investigation_report import build_investigation_report
 from app.services.network import get_network_interfaces
+from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
 from app.services.topology import get_latest_network_topology
@@ -191,6 +192,12 @@ def list_network_alerts(
 ) -> dict[str, object]:
     """Return active alerts and recent trigger/recovery events."""
     return get_alert_history(limit=limit)
+
+
+@router.get("/risk/priorities")
+def get_network_risk_priorities() -> dict[str, object]:
+    """Return explainable risk priorities from recorded local evidence."""
+    return build_risk_priorities()
 
 
 @router.get("/anomalies")

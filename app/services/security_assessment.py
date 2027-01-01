@@ -27,8 +27,8 @@ def assess_network_events(events: list[dict[str, Any]]) -> dict[str, object]:
                 "confidence": "high",
                 "signal": "newly_observed_host",
                 "evidence": [event.get("message", "Host responded in the latest scan.")],
-                "reason": "A newly responsive IP is an inventory change, not proof of malicious activity.",
-                "recommended_action": "Confirm whether this host is expected on the authorised subnet.",
+                "reason": (\n                    "A newly responsive IP is an inventory change, not proof of malicious activity."\n                ),
+                "recommended_action": (\n                    "Confirm whether this host is expected on the authorised subnet."\n                ),
             })
 
         elif event_type == "host_ports_changed":
@@ -70,7 +70,7 @@ def assess_network_events(events: list[dict[str, Any]]) -> dict[str, object]:
         "count": len(findings),
         "limitations": [
             "This is triage guidance, not vulnerability scanning or intrusion detection.",
-            "A TCP connection response does not establish service version, exploitability, or compromise.",
+            (\n                "A TCP connection response does not establish service version, exploitability, or "
             "Only changes between the two latest scans of the same subnet are assessed.",
         ],
     }

@@ -14,6 +14,11 @@ from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.investigation_report import build_investigation_report
+from app.services.investigation_cases import (
+    create_investigation_case,
+    list_investigation_cases,
+    update_investigation_case_status,
+)
 from app.services.network import get_network_interfaces
 from app.services.security_assessment import assess_network_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
@@ -21,6 +26,19 @@ from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
+
+
+class InvestigationCaseRequest(BaseModel):
+    """User-provided case title and optional investigation notes."""
+
+    title: str = Field(min_length=1, max_length=120)
+    notes: str = Field(default="", max_length=2000)
+
+
+class InvestigationCaseStatusRequest(BaseModel):
+    """Explicit case workflow status update."""
+
+    status: str
 
 
 class DiscoveryRequest(BaseModel):
@@ -196,3 +214,34 @@ def compare_network_traffic() -> dict[str, object]:
 def get_network_investigation_report() -> dict[str, object]:
     """Return a consolidated evidence-based report for the latest LAN scan."""
     return build_investigation_report()
+
+
+@router.post("/security/cases")
+def create_network_investigation_case(
+    request: InvestigationCaseRequest,
+) -> dict[str, object]:
+    """Save the current report as a persistent investigation case."""
+    try:
+        return create_investigation_case(request.title, request.notes)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/security/cases")
+def list_network_investigation_cases() -> dict[str, object]:
+    """List saved investigation cases and their captured evidence."""
+    return list_investigation_cases()
+
+
+@router.patch("/security/cases/{case_id}")
+def change_network_investigation_case_status(
+    case_id: int,
+    request: InvestigationCaseStatusRequest,
+) -> dict[str, object]:
+    """Update a case status after an explicit user decision."""
+    try:
+        return update_investigation_case_status(case_id, request.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

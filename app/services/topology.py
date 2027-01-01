@@ -105,6 +105,9 @@ def get_latest_network_topology(
             "This is a logical view of one authorised scan, not a physical network map.",
             "Subnet membership does not prove a direct link between the scanner and each host.",
             "A responding TCP port is not verified service identification.",
-            "Switches, routers, VLAN paths, wireless access points, and hidden hosts are not inferred.",
+            (
+                "Switches, routers, VLAN paths, wireless access points, "
+                "and hidden hosts are not inferred."
+            ),
         ],
     }

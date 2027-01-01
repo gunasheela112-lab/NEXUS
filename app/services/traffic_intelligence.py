@@ -1,5 +1,7 @@
 """Historical interface traffic rates and congestion indicators."""
 
+# ruff: noqa: E501
+
 from datetime import datetime
 from typing import Any
 

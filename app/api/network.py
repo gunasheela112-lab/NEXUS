@@ -4,6 +4,7 @@ from fastapi import APIRouter, Query
 
 from app.services.connectivity import get_connectivity_checks
 from app.services.history import get_network_snapshots, save_network_snapshot
+from app.services.traffic import compare_network_snapshots
 from app.services.network import get_network_interfaces
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
@@ -39,3 +40,10 @@ def list_network_snapshots(
     """Return recent saved network monitoring snapshots."""
     snapshots = get_network_snapshots(limit=limit)
     return {"snapshots": snapshots, "count": len(snapshots)}
+
+
+
+@router.get("/traffic")
+def compare_network_traffic() -> dict[str, object]:
+    """Compare traffic counters between the two most recent snapshots."""
+    return compare_network_snapshots(get_network_snapshots(limit=2))

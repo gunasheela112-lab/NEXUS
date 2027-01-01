@@ -4,8 +4,8 @@ import asyncio
 import logging
 import os
 
-from app.services.connectivity import get_connectivity_checks
 from app.services.alerts import evaluate_health_alerts
+from app.services.connectivity import get_connectivity_checks
 from app.services.health_history import record_health_check
 
 LOGGER = logging.getLogger(__name__)

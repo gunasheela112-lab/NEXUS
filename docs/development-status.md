@@ -176,3 +176,10 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The dashboard now supports adding investigation notes and reviewing case activity.
 - Activity entries do not modify the original point-in-time investigation report snapshot. Notes are manually authored; NEXUS does not perform response actions or claim that a case is resolved without an explicit analyst decision.
 - Added tests for ordered activity, invalid notes, missing cases, and missing databases.
+## Local gateway and DNS network context
+
+- Added `app/services/network_context.py` to read the default IPv4 gateway and configured DNS server addresses from Windows or Linux operating-system configuration.
+- Added `GET /api/v1/network/context` and a dashboard panel for gateway and DNS settings.
+- The implementation uses fixed read-only operating-system queries with a short timeout; it does not probe, modify, or authenticate to the listed infrastructure.
+- DNS parsing is configuration-based. VPNs, multiple routing tables, virtual adapters, and per-interface policies may affect the active settings.
+- Added tests for Windows parsing, Linux parsing, and unsupported platforms.

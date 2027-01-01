@@ -58,3 +58,15 @@ def test_invalid_observations_are_rejected():
         ])
     with pytest.raises(ValueError):
         analyse_network_integrity([{"observation_type": "unknown"}])
+
+
+
+def test_additional_gateway_is_flagged_even_when_expected_gateway_is_present():
+    result = analyse_network_integrity(
+        [
+            {"observation_type": "gateway", "gateway_ip": "192.0.2.1"},
+            {"observation_type": "gateway", "gateway_ip": "192.0.2.254"},
+        ],
+        expected_gateway="192.0.2.1",
+    )
+    assert result["findings"][0]["signal"] == "unexpected_gateway_observation"

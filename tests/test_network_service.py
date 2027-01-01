@@ -26,7 +26,13 @@ def test_get_network_interfaces_includes_status_addresses_and_traffic(monkeypatc
                     address="192.168.1.10",
                     netmask="255.255.255.0",
                     broadcast="192.168.1.255",
-                )
+                ),
+                SimpleNamespace(
+                    family=getattr(psutil, "AF_LINK", getattr(socket, "AF_PACKET", -1)),
+                    address="00:11:22:33:44:55",
+                    netmask=None,
+                    broadcast=None,
+                ),
             ]
         },
     )
@@ -52,6 +58,7 @@ def test_get_network_interfaces_includes_status_addresses_and_traffic(monkeypatc
     assert result == [
         {
             "name": "Ethernet",
+            "mac_address": "00:11:22:33:44:55",
             "is_up": True,
             "speed_mbps": 1000,
             "mtu": 1500,

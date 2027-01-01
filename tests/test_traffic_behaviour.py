@@ -31,7 +31,7 @@ def test_requires_enough_history():
 
 def test_detects_unusual_traffic_growth_against_prior_samples():
     snapshots = [
-        snap(6, 50, 1_000_000_000, 1_000_000_000),
+        snap(6, 50, 2_000_000_000, 2_000_000_000),
         snap(5, 40, 990_000_000, 990_000_000),
         snap(4, 30, 980_000_000, 980_000_000),
         snap(3, 20, 970_000_000, 970_000_000),

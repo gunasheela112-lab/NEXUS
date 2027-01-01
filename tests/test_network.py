@@ -48,3 +48,35 @@ def test_network_events_endpoint(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json() == expected
+
+def test_network_inventory_endpoint(monkeypatch) -> None:
+    interfaces = [
+        {
+            "name": "Ethernet",
+            "mac_address": "00:11:22:33:44:55",
+            "is_up": True,
+            "speed_mbps": 1000,
+            "addresses": [
+                {"family": "IPv4", "address": "192.168.1.10"},
+                {"family": "IPv6", "address": "fe80::1"},
+            ],
+        }
+    ]
+    monkeypatch.setattr(network, "get_network_interfaces", lambda: interfaces)
+
+    response = client.get("/api/v1/network/inventory")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "devices": [
+            {
+                "identity": "00:11:22:33:44:55",
+                "interface": "Ethernet",
+                "mac_address": "00:11:22:33:44:55",
+                "ip_addresses": ["192.168.1.10", "fe80::1"],
+                "status": "up",
+                "speed_mbps": 1000,
+            }
+        ],
+        "count": 1,
+    }

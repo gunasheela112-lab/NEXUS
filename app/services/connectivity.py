@@ -1,7 +1,7 @@
 """Bounded, read-only TCP connectivity checks."""
 
-import time
 from socket import create_connection
+from time import perf_counter
 
 
 TARGETS = (
@@ -12,7 +12,7 @@ TARGETS = (
 
 def check_tcp_target(host: str, port: int, timeout: float = 2.0) -> dict[str, object]:
     """Check whether a TCP connection can be established within the timeout."""
-    started = time.perf_counter()
+    started = perf_counter()
     try:
         with create_connection((host, port), timeout=timeout):
             elapsed_ms = round((time.perf_counter() - started) * 1000, 2)

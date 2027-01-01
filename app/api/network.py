@@ -4,8 +4,8 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.services.alerts import evaluate_health_alerts, get_alert_history
-from app.services.baselines import analyse_network_baselines
 from app.services.anomalies import build_behavioural_anomalies
+from app.services.baselines import analyse_network_baselines
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
 from app.services.diagnostics import (

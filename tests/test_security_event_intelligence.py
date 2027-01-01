@@ -129,3 +129,17 @@ def test_empty_and_oversized_batches_are_rejected():
         analyse_security_events([])
     with pytest.raises(ValueError):
         analyse_security_events([{}] * 501)
+
+
+
+def test_findings_include_confidence_basis_and_benign_explanations():
+    events = [
+        event("authentication_failure", "192.0.2.10", "198.51.100.20",
+              f"2027-01-01T00:00:{second:02d}Z")
+        for second in range(5)
+    ]
+    finding = analyse_security_events(events)["findings"][0]
+    assert finding["confidence"] == "low"
+    assert finding["confidence_basis"]
+    assert finding["benign_explanations"]
+    assert "attack_confirmed" not in finding

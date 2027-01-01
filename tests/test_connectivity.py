@@ -12,7 +12,11 @@ class FakeSocket:
 
 
 def test_check_tcp_target_reports_reachable(monkeypatch) -> None:
-    monkeypatch.setattr(connectivity.socket, "create_connection", lambda *_args, **_kwargs: FakeSocket())
+    monkeypatch.setattr(
+        connectivity.socket,
+        "create_connection",
+        lambda *_args, **_kwargs: FakeSocket(),
+    )
 
     result = connectivity.check_tcp_target("192.0.2.1", 443)
 

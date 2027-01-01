@@ -6,6 +6,11 @@ from pydantic import BaseModel, Field
 from app.services.alerts import evaluate_health_alerts, get_alert_history
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
+from app.services.diagnostics import (
+    build_diagnostic_recommendations,
+    get_diagnostic_history,
+    record_diagnostic_outcome,
+)
 from app.services.discovery import discover_private_network
 from app.services.discovery_history import (
     get_discovery_events,
@@ -29,6 +34,16 @@ from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
+
+
+class DiagnosticOutcomeRequest(BaseModel):
+    """Manually recorded result of an authorised diagnostic check."""
+
+    diagnostic_key: str = Field(min_length=1, max_length=200)
+    entity: str = Field(min_length=1, max_length=200)
+    outcome: str
+    notes: str = Field(default="", max_length=2000)
+    evidence_before: list[dict[str, object]] = Field(default_factory=list, max_length=50)
 
 
 class InvestigationCaseRequest(BaseModel):
@@ -129,6 +144,37 @@ def check_network_connectivity(record: bool = Query(default=True)) -> dict[str, 
         "history": saved,
         "alerts": alert_result,
     }
+
+
+@router.get("/diagnostics")
+def get_network_diagnostic_plan() -> dict[str, object]:
+    """Return prioritised, read-only diagnostic recommendations."""
+    return build_diagnostic_recommendations()
+
+
+@router.get("/diagnostics/history")
+def list_network_diagnostic_history(
+    limit: int = Query(default=50, ge=1, le=200),
+) -> dict[str, object]:
+    """Return manually recorded diagnostic outcomes."""
+    return get_diagnostic_history(limit=limit)
+
+
+@router.post("/diagnostics/outcomes")
+def create_network_diagnostic_outcome(
+    request: DiagnosticOutcomeRequest,
+) -> dict[str, object]:
+    """Record a user-observed result; this endpoint does not execute a test."""
+    try:
+        return record_diagnostic_outcome(
+            request.diagnostic_key,
+            request.entity,
+            request.outcome,
+            request.notes,
+            request.evidence_before,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/correlation")

@@ -1,7 +1,7 @@
 """Bounded, read-only TCP connectivity checks."""
 
-import socket
 import time
+import socket
 
 
 TARGETS = (

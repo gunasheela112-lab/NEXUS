@@ -233,3 +233,56 @@ def match_threat_indicators(
         ],
         "attack_confirmed": False,
     }
+
+
+def match_threat_indicators_against_events(
+    events: list[dict[str, Any]],
+    db_path: str | Path | None = None,
+) -> dict[str, object]:
+    """Match imported public IP indicators against supplied connection/authentication logs."""
+    if not isinstance(events, list) or len(events) > 500:
+        raise ValueError("Provide a list of no more than 500 security events.")
+    indicators = {
+        item["indicator_value"]: item
+        for item in get_threat_indicators(db_path)["indicators"]
+        if item["indicator_type"] == "ip"
+    }
+    matches = []
+    for index, event in enumerate(events):
+        if not isinstance(event, dict):
+            raise ValueError("Each event must be an object.")
+        for field in ("source_ip", "target_ip"):
+            value = event.get(field)
+            if value is None:
+                continue
+            try:
+                address = str(ipaddress.ip_address(str(value)))
+            except ValueError as exc:
+                raise ValueError(f"Event {index} contains an invalid {field}.") from exc
+            indicator = indicators.get(address)
+            if indicator:
+                matches.append({
+                    "event_index": index,
+                    "matched_field": field,
+                    "matched_ip": address,
+                    "indicator_source": indicator["source"],
+                    "confidence": indicator["confidence"],
+                    "tags": indicator["tags"],
+                    "reference_url": indicator["reference_url"],
+                    "review_required": True,
+                    "attack_confirmed": False,
+                })
+    return {
+        "events_checked": len(events),
+        "indicators_checked": len(indicators),
+        "matches": matches,
+        "count": len(matches),
+        "method": "Exact IP comparison performed locally against supplied event records.",
+        "limitations": [
+            "A match indicates an address overlap, not proof of communication success or compromise.",
+            "NAT, shared hosting, address reassignment, and stale indicators may cause false positives.",
+            "Only active imported IP indicators are matched; domain indicators require DNS event history.",
+            "Supplied event records are not retained and no local network data is sent to a feed provider.",
+        ],
+        "attack_confirmed": False,
+    }

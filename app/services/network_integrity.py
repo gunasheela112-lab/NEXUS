@@ -87,7 +87,10 @@ def analyse_network_integrity(
                 "signal": "unrecognised_dhcp_server",
                 "entity": server,
                 "priority": "review",
-                "evidence": [f"DHCP offer metadata identifies server {server}, which is not in the supplied trusted list."],
+                "evidence": [
+                    f"DHCP offer metadata identifies server {server}, which is not "
+                    "in the supplied trusted list."
+                ],
                 "interpretation": (
                     "The server is not recognised by the operator-supplied allowlist; "
                     "this does not establish that it is rogue."
@@ -122,8 +125,14 @@ def analyse_network_integrity(
         ),
         "limitations": [
             "Observations are not authenticated and may be incomplete, stale, or duplicated.",
-            "Multiple ARP bindings can result from legitimate failover, proxy ARP, or address reuse.",
-            "A DHCP server absent from the trusted list is unrecognised, not automatically malicious.",
+            (
+                "Multiple ARP bindings can result from legitimate failover, "
+                "proxy ARP, or address reuse."
+            ),
+            (
+                "A DHCP server absent from the trusted list is unrecognised, "
+                "not automatically malicious."
+            ),
             "Gateway observations may differ across interfaces, VPNs, or routing tables.",
             "No finding proves spoofing, a rogue server, compromise, or malicious intent.",
         ],

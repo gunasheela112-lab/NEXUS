@@ -50,3 +50,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Signals include newly observed IPs, IPs that did not respond in the latest scan, and changes in TCP ports accepting connections.
 - The dashboard's event panel now displays both event sources.
 - A missing response is an observation, not proof of device removal or malicious activity. No automated blocking or configuration changes are performed.
+
+## Evidence-based security assessment
+
+- Added `app/services/security_assessment.py` to prioritise selected changes from authorised LAN discovery.
+- Newly observed hosts are informational; newly responding common remote-access/file-service ports (SSH, Telnet, SMB, RDP, VNC, FTP and alternate HTTP) are flagged for human review.
+- Assessment output includes observed evidence, confidence, rationale, and a safe recommended investigation step.
+- Hosts or ports that stop responding do not automatically create security findings.
+- Added `GET /api/v1/network/security/assessment` and a dashboard panel.
+- The assessment does not establish service versions, vulnerabilities, compromise, or confirmed attacks. It performs no blocking or configuration changes.

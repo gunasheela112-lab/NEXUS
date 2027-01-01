@@ -1,5 +1,7 @@
 """Explainable, read-only diagnostic recommendations and outcome history."""
 
+# ruff: noqa: E501
+
 import json
 import os
 import sqlite3

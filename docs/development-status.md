@@ -228,3 +228,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - A TCP response does not verify the running service, version, access controls, exploitability, or compromise.
 - This is not a port-scan detector: it analyses changes in the bounded authorised discovery records. It does not capture payloads or modify network settings.
 - Added tests for newly observed remote-access services, unlisted ports, insufficient history, and Telnet exposure prioritisation.
+
+
+## Passive security event intelligence
+
+- Added `app/services/security_event_intelligence.py` to analyse supplied structured authentication-failure and connection-attempt records.
+- Detects repeated authentication failures (five or more records for a source/target pair), port-scan-like connection patterns (eight or more distinct destination ports for one source/target), and broad target connection patterns (eight or more distinct targets for one source).
+- Added `POST /api/v1/network/security/event-intelligence` with a maximum batch size of 500 events and strict event type, IP address, timestamp, and destination-port validation.
+- Added a dashboard JSON input to submit an authorised audit-event batch and display evidence, priority, and recommended analyst review.
+- The endpoint analyses submitted records in memory and does not persist them. No live network probing, packet capture, account lockout, host blocking, or configuration changes are performed.
+- Indicators are deterministic pattern matches, not proof of attack, successful access, malicious intent, or compromise. Approved scanners and monitoring systems may create similar patterns.
+- Added tests for repeated failures, distinct-port patterns, broad-target patterns, threshold behaviour, invalid input, and batch-size limits.

@@ -264,3 +264,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added dashboard controls to import authorised DNS audit exports and view query history and findings.
 - No automatic DNS interception or external reputation lookups are enabled. DNS observations and repeated NXDOMAIN responses are not proof of malicious activity.
 - Added tests for metadata history, domain indicator matches, repeated NXDOMAIN observations, validation, and batch/limit bounds.
+
+
+## Time-window DNS behaviour intelligence
+
+- DNS analysis now groups timestamped observations into rolling 60-second windows instead of counting unrelated events across the entire imported history.
+- Added an informational high-query-rate signal when one queried domain has at least 20 recorded queries in a 60-second window.
+- Repeated NXDOMAIN observations are now counted within a 60-second window (threshold: five).
+- Added a resolver-error burst signal for at least five SERVFAIL, REFUSED, or TIMEOUT responses from the same resolver within 60 seconds.
+- Added tests for burst detection, events spread over time, and resolver error bursts.
+- These are deterministic review signals based only on explicitly imported DNS metadata. High query volume may be normal application behaviour; resolver errors may reflect outages or configuration problems. No attack is confirmed and no automatic DNS capture or external lookup occurs.

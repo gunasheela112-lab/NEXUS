@@ -59,6 +59,7 @@
   <section class="panel history"><div class="panel-head"><h3>Threat Intelligence &amp; Risk Prioritisation</h3><span class="muted" id="risk-status">Waiting for recorded evidence</span></div><p class="muted">Transparent local evidence scoring to help prioritise human review. Scores are not attack probabilities or vulnerability ratings.</p><div id="risk-summary" class="traffic-label muted"></div><div id="risk-results"><div class="empty">Collect authorised discovery and health history to calculate risk priorities.</div></div><div id="risk-method" class="muted"></div></section>
   <section class="panel history"><div class="panel-head"><h3>Security intelligence assessment</h3><span class="muted" id="security-assessment-status">Waiting for comparable LAN scans</span></div><p class="muted">Evidence-based review of observed changes. Findings are not proof of an attack.</p><div id="security-assessment"><div class="empty">Complete two authorised scans of the same private subnet to assess changes.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Service Exposure Change Intelligence</h3><span class="muted" id="exposure-status">Waiting for comparable scans</span></div><p class="muted">Highlights newly responding selected TCP ports associated with common remote-access and file-sharing services.</p><div id="exposure-results"><div class="empty">Complete two authorised scans of the same subnet to compare service exposure.</div></div><p class="muted" id="exposure-limitations"></p></section>
+  <section class="panel history"><div class="panel-head"><h3>Passive Security Event Intelligence</h3><span class="muted" id="security-event-status">Ready for structured event records</span></div><p class="muted">Paste a JSON array of authorised audit events. Supported types: authentication_failure and connection_attempt. Analysis is temporary and does not retain submitted records.</p><textarea id="security-event-input" rows="7" style="width:100%;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 monospace" placeholder='[{"event_type":"authentication_failure","source_ip":"192.168.1.10","target_ip":"192.168.1.20","timestamp":"2027-01-01T10:00:00Z"}]'></textarea><div class="actions"><button class="primary" id="analyse-security-events">Analyse supplied events</button></div><div id="security-event-results"><div class="empty">No security event batch has been analysed.</div></div><p class="muted" id="security-event-limitations"></p></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic since previous snapshot</h3><span class="muted" id="traffic-period">No comparison yet</span></div><div id="traffic"><div class="empty">Save at least two snapshots to compare traffic.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Advanced Traffic Intelligence</h3><span class="muted" id="traffic-intelligence-status">Waiting for two snapshots</span></div><div id="traffic-intelligence"><div class="empty">Save two snapshots at different times to calculate throughput and interface indicators.</div></div><p class="muted" id="traffic-intelligence-limitations"></p></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic Behaviour Intelligence</h3><span class="muted" id="traffic-behaviour-status">Building per-interface baseline</span></div><p class="muted">Compares the latest traffic interval with earlier recorded rates. Requires at least three earlier samples per direction by default.</p><div id="traffic-behaviour-results"><div class="empty">Save several snapshots over time to establish a traffic behaviour baseline.</div></div><p class="muted" id="traffic-behaviour-limitations"></p></section>
@@ -186,6 +187,26 @@ function renderTopology(data){
       const result=await response.json();
       $('case-activity-'+caseId).textContent=response.ok?(result.activities.map(item=>item.created_at+' · '+item.activity_type.replaceAll('_',' ')+': '+item.detail).join(' | ')||'No activity recorded yet.'):result.detail||'Could not load activity.';
     }));
+    $('analyse-security-events').addEventListener('click',async()=>{
+      const button=$('analyse-security-events');
+      const output=$('security-event-results');
+      button.disabled=true;
+      $('security-event-status').textContent='Analysing supplied records…';
+      try{
+        const events=JSON.parse($('security-event-input').value);
+        if(!Array.isArray(events))throw new Error('Enter a JSON array of event records.');
+        const response=await fetch('/api/v1/network/security/event-intelligence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events})});
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.detail||'Security event analysis failed.');
+        $('security-event-status').textContent=result.events_analysed+' event(s) analysed · '+result.finding_count+' indicator(s)';
+        output.innerHTML=result.findings.length?result.findings.map(item=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(item.signal.replaceAll('_',' '))+'</strong><span class="pill">'+safe(item.priority)+' priority</span></div><div class="muted">Source: '+safe(item.source_ip)+' · Target: '+safe(item.target_ip||'Multiple targets')+' · Records: '+item.event_count+'</div><div class="muted">'+item.evidence.map(safe).join(' ')+'</div><div class="muted">'+safe(item.recommended_review)+'</div></div>').join(''):'<div class="empty">No configured event patterns crossed their review thresholds.</div>';
+        $('security-event-limitations').textContent=(result.limitations||[]).join(' ');
+      }catch(error){
+        $('security-event-status').textContent='Input or analysis error';
+        output.innerHTML='<div class="empty">'+safe(error.message)+'</div>';
+      }finally{button.disabled=false;}
+    });
+
     const monitoring=await get('/health/monitoring');
     $('monitoring-status').textContent=monitoring.enabled?'Enabled':'Disabled';
     $('monitoring-details').textContent=monitoring.enabled?'Scheduled checks are active in this application process.':'Scheduled checks are disabled. Manual connectivity checks remain available.';

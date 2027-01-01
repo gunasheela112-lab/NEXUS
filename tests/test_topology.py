@@ -1,9 +1,7 @@
 """Tests for evidence-limited network topology views."""
 
-from app.services.discovery_history import (
-    get_latest_network_topology,
-    record_discovery_observation,
-)
+from app.services.discovery_history import record_discovery_observation
+from app.services.topology import get_latest_network_topology
 
 
 def test_topology_uses_latest_scan_and_models_observed_ports(tmp_path) -> None:

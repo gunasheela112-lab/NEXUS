@@ -1,8 +1,9 @@
-"""Network information API routes."""
+"""Network information and monitoring history API routes."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.services.connectivity import get_connectivity_checks
+from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.network import get_network_interfaces
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 
 @router.get("/interfaces")
 def list_network_interfaces() -> dict[str, object]:
-    """List local network interfaces and their IP addresses."""
+    """List local network interfaces and their IP addresses and traffic counters."""
     return {"interfaces": get_network_interfaces()}
 
 
@@ -23,3 +24,18 @@ def check_network_connectivity() -> dict[str, object]:
         "reachable_count": sum(check["reachable"] is True for check in checks),
         "total_count": len(checks),
     }
+
+
+@router.post("/snapshots")
+def create_network_snapshot() -> dict[str, object]:
+    """Collect and save a timestamped snapshot of local network interfaces."""
+    return save_network_snapshot(get_network_interfaces())
+
+
+@router.get("/snapshots")
+def list_network_snapshots(
+    limit: int = Query(default=20, ge=1, le=100),
+) -> dict[str, object]:
+    """Return recent saved network monitoring snapshots."""
+    snapshots = get_network_snapshots(limit=limit)
+    return {"snapshots": snapshots, "count": len(snapshots)}

@@ -10,6 +10,7 @@ from app.api.network import router as network_router
 from app.core.config import settings
 from app.services.monitoring import start_monitoring_worker
 
+
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     """Manage the optional periodic health-monitoring worker lifecycle."""

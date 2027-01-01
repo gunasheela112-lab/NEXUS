@@ -107,7 +107,12 @@ def get_discovery_events(db_path: str | Path | None = None) -> dict[str, object]
     """Compare the two newest scans of the same subnet and explain host/port changes."""
     path = _database_path(db_path)
     if not path.exists():
-        return {"available": False, "message": "No discovery scans are recorded.", "events": [], "count": 0}
+        return {
+            "available": False,
+            "message": "No discovery scans are recorded.",
+            "events": [],
+            "count": 0,
+        }
 
     with sqlite3.connect(path) as connection:
         connection.row_factory = sqlite3.Row

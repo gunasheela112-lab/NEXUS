@@ -285,3 +285,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Dashboard control added to run DNS correlation beside passive security-event analysis.
 - Shared IP addresses, CDNs, proxies, NAT, address reuse, and incomplete DNS history can produce ambiguous or missed matches. Temporal and address overlap does not prove causation, communication, compromise, or an attack.
 - The endpoint is read-only and performs no account lockout, host blocking, or network configuration changes.
+
+## Advanced DNS behaviour detection
+
+- Extended `app/services/dns_intelligence.py` with two explainable review signals:
+  - `long_high_entropy_dns_label`: flags a DNS label at least 40 characters long with Shannon entropy of at least 3.5 bits per character.
+  - `dns_txt_query_burst`: flags at least 10 TXT queries for one domain in a rolling 60-second window.
+- Added deterministic tests for positive signals, low-entropy long labels, and TXT events spread outside the burst window.
+- Dashboard DNS findings now display the signal, priority, observed domain, event count or label length, and evidence.
+- These heuristics can also match legitimate software, verification records, and automated services. They do not confirm DNS tunnelling, malware, exfiltration, or compromise.
+- Analysis uses only DNS metadata explicitly imported by an operator. No packet payloads are captured, no external reputation request is made, and no automatic response is performed.

@@ -22,6 +22,7 @@
     .pill{padding:3px 8px;border-radius:20px;background:#173c3a;color:#83e0d3;font-size:11px}.muted{color:var(--muted)}.empty{padding:22px;text-align:center;color:var(--muted)}
     .traffic-row{margin:14px 0}.traffic-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}.bar{height:8px;background:#26364d;border-radius:8px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--blue));border-radius:8px}
     .history{margin-top:16px}.notice{color:var(--muted);font-size:12px;margin-top:20px}
+    .discovery-controls{display:grid;gap:8px;max-width:560px;margin:14px 0}.discovery-controls label{font-size:13px;color:var(--muted)}.discovery-controls input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0b1220;color:var(--text);font:inherit}.discovery-controls .authorise{display:flex;gap:9px;align-items:flex-start;margin:8px 0;color:var(--text)}.discovery-controls .authorise input{margin-top:5px;accent-color:var(--accent)}#discovery-limitations{font-size:12px;margin-top:12px;line-height:1.7}#discovery-limitations ul{padding-left:20px}
     @media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.top{align-items:start;flex-direction:column}}
     @media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.metric{font-size:23px}.card{padding:13px}header{padding:16px 20px}}
   </style>
@@ -43,6 +44,21 @@
   <section class="panel history"><div class="panel-head"><h3>Historical device inventory</h3><span class="muted" id="inventory-status">No inventory scans yet</span></div><div class="table-wrap"><table><thead><tr><th>Identity</th><th>Interface</th><th>IP addresses observed</th><th>First seen</th><th>Last seen</th><th>Presence</th></tr></thead><tbody id="inventory-history"><tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr></tbody></table></div></section>\n  <section class="panel history"><div class="panel-head"><h3>Detected network events</h3><span class="muted" id="event-count">Waiting for snapshots</span></div><div id="events"><div class="empty">Save two snapshots to detect changes.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic since previous snapshot</h3><span class="muted" id="traffic-period">No comparison yet</span></div><div id="traffic"><div class="empty">Save at least two snapshots to compare traffic.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Recent monitoring history</h3><span class="muted" id="history-status">Latest 5 snapshots</span></div><div class="table-wrap"><table><thead><tr><th>Snapshot</th><th>Captured at (UTC)</th><th>Interfaces</th></tr></thead><tbody id="history"><tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr></tbody></table></div></section>
+  <section class="panel history" id="lan-discovery">
+    <div class="panel-head"><h3>Authorised LAN discovery</h3><span class="muted">Read-only TCP checks</span></div>
+    <p class="muted">Enter a private IPv4 subnet you are authorised to inspect. NEXUS limits discovery to /24 or smaller ranges and checks only the TCP ports you select.</p>
+    <div class="discovery-controls">
+      <label for="discovery-subnet">Private subnet</label>
+      <input id="discovery-subnet" type="text" value="192.168.1.0/24" autocomplete="off" spellcheck="false">
+      <label for="discovery-ports">TCP ports (comma-separated, maximum 8)</label>
+      <input id="discovery-ports" type="text" value="22,80,443,8080" autocomplete="off" spellcheck="false">
+      <label class="authorise"><input id="discovery-authorised" type="checkbox"> I own this network or have explicit permission to inspect it.</label>
+      <button class="primary" id="discovery-start">Start authorised discovery</button>
+    </div>
+    <p class="muted" id="discovery-status" role="status">No discovery has been started.</p>
+    <div class="table-wrap"><table><thead><tr><th>IP address</th><th>TCP ports accepting connections</th><th>Evidence</th></tr></thead><tbody id="discovery-results"><tr><td colspan="3" class="empty">Results will appear here after a scan.</td></tr></tbody></table></div>
+    <div id="discovery-limitations" class="muted"></div>
+  </section>
   <p class="notice">NEXUS currently performs read-only local network observation. Traffic values are counter differences between saved snapshots, not packet-content inspection. This dashboard does not perform active scanning or change network settings.</p>
 </main>
 <script>
@@ -84,6 +100,32 @@ async function refresh(){
 $('refresh').addEventListener('click',refresh);
 $('inventory-scan').addEventListener('click',async()=>{const button=$('inventory-scan');button.disabled=true;try{const response=await fetch('/api/v1/network/inventory/scan',{method:'POST'});if(!response.ok)throw new Error('Could not record inventory');await refresh();button.textContent='Inventory recorded';setTimeout(()=>button.textContent='Record inventory',1800);}catch(error){$('app-status').textContent='INVENTORY FAILED';}finally{button.disabled=false;}});
 $('snapshot').addEventListener('click',async()=>{const button=$('snapshot');button.disabled=true;try{await fetch('/api/v1/network/snapshots',{method:'POST'}).then(r=>{if(!r.ok)throw new Error('Could not save snapshot');return r.json();});await refresh();button.textContent='Snapshot saved';setTimeout(()=>button.textContent='Save snapshot',1800);}catch(e){$('app-status').textContent='SAVE FAILED';}finally{button.disabled=false;}});
+$('discovery-start').addEventListener('click',async()=>{
+  const button=$('discovery-start');
+  const subnet=$('discovery-subnet').value.trim();
+  const authorised=$('discovery-authorised').checked;
+  const rawPorts=$('discovery-ports').value.split(',').map(value=>value.trim()).filter(Boolean);
+  const ports=rawPorts.map(Number);
+  $('discovery-results').innerHTML='<tr><td colspan="3" class="empty">Discovery in progress…</td></tr>';
+  $('discovery-limitations').innerHTML='';
+  if(!authorised){$('discovery-status').textContent='Please confirm that you are authorised to inspect this network.';return;}
+  if(!subnet||!ports.length||ports.length>8||ports.some(port=>!Number.isInteger(port)||port<1||port>65535)||new Set(ports).size!==ports.length){
+    $('discovery-status').textContent='Enter a valid subnet and 1–8 unique TCP ports (1–65535).';return;
+  }
+  button.disabled=true;$('discovery-status').textContent='Checking the selected private subnet…';
+  try{
+    const response=await fetch('/api/v1/network/discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subnet,authorised:true,ports})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.detail||'Discovery request failed.');
+    $('discovery-status').textContent='Completed: '+result.count+' responding host(s) found; '+result.hosts_checked+' addresses checked in '+result.subnet+'.';
+    $('discovery-results').innerHTML=result.hosts.length?result.hosts.map(host=>'<tr><td><strong>'+safe(host.ip_address)+'</strong></td><td>'+safe(host.open_ports.join(', '))+'</td><td>'+safe(host.evidence)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">No hosts accepted connections on the selected ports.</td></tr>';
+    $('discovery-limitations').innerHTML='<strong>Limitations</strong><ul>'+result.limitations.map(item=>'<li>'+safe(item)+'</li>').join('')+'</ul>';
+  }catch(error){
+    $('discovery-status').textContent=error.message;
+    $('discovery-results').innerHTML='<tr><td colspan="3" class="empty">No results available.</td></tr>';
+  }finally{button.disabled=false;}
+});
+
 refresh();
 </script>
 </body>

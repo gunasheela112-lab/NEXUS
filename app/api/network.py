@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.services.alerts import evaluate_health_alerts, get_alert_history
 from app.services.baselines import analyse_network_baselines
+from app.services.anomalies import build_behavioural_anomalies
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
 from app.services.diagnostics import (
@@ -190,6 +191,12 @@ def list_network_alerts(
 ) -> dict[str, object]:
     """Return active alerts and recent trigger/recovery events."""
     return get_alert_history(limit=limit)
+
+
+@router.get("/anomalies")
+def get_network_behavioural_anomalies() -> dict[str, object]:
+    """Return evidence-based anomalies from discovery and health history."""
+    return build_behavioural_anomalies()
 
 
 @router.get("/health/baselines")

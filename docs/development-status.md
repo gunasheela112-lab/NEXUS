@@ -167,3 +167,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The dashboard now displays timestamp, entity, event type, source, severity/priority, detail, and source reference for each timeline item.
 - Historical records retain their source timestamps. Current anomaly and risk entries are explicitly marked as snapshots generated at request time; they are not represented as historical detections.
 - The timeline is read-only. Shared identifiers or timestamps do not prove a common cause, attack, vulnerability, root cause, or remediation.
+
+## Incident investigation workflow
+
+- Added `app/services/case_activity.py` with append-only analyst notes and case activity history stored in SQLite.
+- Added `GET /api/v1/network/security/cases/{case_id}/activity` and `POST /api/v1/network/security/cases/{case_id}/activity`.
+- Case status changes made through the existing PATCH endpoint are also recorded as activity entries.
+- The dashboard now supports adding investigation notes and reviewing case activity.
+- Activity entries do not modify the original point-in-time investigation report snapshot. Notes are manually authored; NEXUS does not perform response actions or claim that a case is resolved without an explicit analyst decision.
+- Added tests for ordered activity, invalid notes, missing cases, and missing databases.

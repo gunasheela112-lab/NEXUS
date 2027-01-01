@@ -1,7 +1,7 @@
 """Tests for threat indicator storage and local matching."""
 
-# ruff: noqa: E501
 
+import sqlite3
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -41,7 +41,12 @@ def test_invalid_indicator_is_rejected(tmp_path, item):
 
 def test_import_upserts_same_source_indicator(tmp_path):
     db = tmp_path / "nexus.db"
-    item = {"indicator_type": "ip", "indicator_value": "8.8.8.8", "source": "Feed", "confidence": 40}
+    item = {
+        "indicator_type": "ip",
+        "indicator_value": "8.8.8.8",
+        "source": "Feed",
+        "confidence": 40,
+    }
     import_threat_indicators([item], db)
     item["confidence"] = 90
     import_threat_indicators([item], db)
@@ -61,15 +66,18 @@ def test_expired_indicators_are_not_active(tmp_path):
 
 def test_matches_ip_only_against_latest_discovery_scan(tmp_path):
     db = tmp_path / "nexus.db"
-    import sqlite3
     with sqlite3.connect(db) as connection:
         connection.execute(
             "CREATE TABLE discovery_scans (id INTEGER PRIMARY KEY, timestamp TEXT, subnet TEXT)"
         )
         connection.execute(
-            "CREATE TABLE discovery_observations (id INTEGER PRIMARY KEY, scan_id INTEGER, ip_address TEXT)"
+            "CREATE TABLE discovery_observations ("
+            "id INTEGER PRIMARY KEY, scan_id INTEGER, ip_address TEXT)"
         )
-        connection.execute("INSERT INTO discovery_scans VALUES (1, '2027-01-01T00:00:00Z', '192.168.1.0/24')")
+        connection.execute(
+            "INSERT INTO discovery_scans VALUES "
+            "(1, '2027-01-01T00:00:00Z', '192.168.1.0/24')"
+        )
         connection.execute("INSERT INTO discovery_observations VALUES (1, 1, '8.8.8.8')")
     import_threat_indicators([
         {"indicator_type": "ip", "indicator_value": "8.8.8.8", "source": "Test Feed"},

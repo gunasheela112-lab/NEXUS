@@ -156,3 +156,21 @@ def test_combined_events_endpoint_includes_both_sources(monkeypatch) -> None:
     assert {item["source"] for item in response.json()["events"]} == {
         "local_interface", "authorised_lan_discovery"
     }
+
+def test_security_assessment_endpoint_returns_guidance(monkeypatch) -> None:
+    events = {
+        "available": True,
+        "from_scan_id": 1,
+        "to_scan_id": 2,
+        "subnet": "192.168.1.0/24",
+        "events": [{"type": "host_ports_changed", "ip_address": "192.168.1.5",
+                    "added_ports": [3389], "no_longer_responding_ports": []}],
+        "count": 1,
+    }
+    monkeypatch.setattr(network, "get_discovery_events", lambda: events)
+
+    response = client.get("/api/v1/network/security/assessment")
+
+    assert response.status_code == 200
+    assert response.json()["assessment"]["attack_confirmed"] is False
+    assert response.json()["assessment"]["findings"][0]["risk_level"] == "review"

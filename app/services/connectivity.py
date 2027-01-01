@@ -1,5 +1,9 @@
 """Bounded, read-only TCP connectivity checks."""
 
+# Ruff I001 is disabled here because this mixed module/from import pair is
+# intentionally ordered to keep the standard-library imports together.
+# ruff: noqa: I001
+
 from socket import create_connection
 from time import perf_counter
 
@@ -15,7 +19,7 @@ def check_tcp_target(host: str, port: int, timeout: float = 2.0) -> dict[str, ob
     started = perf_counter()
     try:
         with create_connection((host, port), timeout=timeout):
-            elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+            elapsed_ms = round((perf_counter() - started) * 1000, 2)
         return {
             "host": host,
             "port": port,

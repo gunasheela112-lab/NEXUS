@@ -1,5 +1,7 @@
 """Bounded TCP-based network performance measurements."""
 
+# ruff: noqa: E501
+
 from statistics import median
 from time import sleep
 

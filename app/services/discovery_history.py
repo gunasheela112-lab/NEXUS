@@ -60,7 +60,8 @@ def get_discovery_history(db_path: str | Path | None = None) -> dict[str, object
     with sqlite3.connect(path) as connection:
         connection.row_factory = sqlite3.Row
         scans = connection.execute(
-            "SELECT id, timestamp, subnet, hosts_checked FROM discovery_scans ORDER BY id DESC LIMIT 20"
+            "SELECT id, timestamp, subnet, hosts_checked "
+            "FROM discovery_scans ORDER BY id DESC LIMIT 20"
         ).fetchall()
         rows = connection.execute(
             """SELECT o.ip_address, o.open_ports_json, s.id AS scan_id, s.timestamp, s.subnet

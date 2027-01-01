@@ -11,6 +11,11 @@ from app.services.baselines import analyse_network_baselines
 from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
+from app.services.dns_intelligence import (
+    analyse_dns_intelligence,
+    get_dns_query_history,
+    record_dns_query_events,
+)
 from app.services.diagnostics import (
     build_diagnostic_recommendations,
     get_diagnostic_history,
@@ -82,6 +87,12 @@ class InvestigationCaseNoteRequest(BaseModel):
     """Analyst-authored note appended to a case activity timeline."""
 
     note: str = Field(min_length=1, max_length=2000)
+
+
+class DNSQueryImportRequest(BaseModel):
+    """Bounded batch of operator-supplied DNS query metadata."""
+
+    events: list[dict[str, object]] = Field(min_length=1, max_length=500)
 
 
 class ThreatIndicatorImportRequest(BaseModel):
@@ -329,6 +340,29 @@ def list_combined_network_events() -> dict[str, object]:
         "events": combined,
         "count": len(combined),
     }
+
+@router.post("/dns/events")
+def import_dns_query_events(request: DNSQueryImportRequest) -> dict[str, object]:
+    """Store bounded DNS query metadata supplied by an authorised operator."""
+    try:
+        return record_dns_query_events(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/dns/history")
+def list_dns_query_history(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, object]:
+    """Return recent DNS query metadata."""
+    return get_dns_query_history(limit=limit)
+
+
+@router.get("/dns/intelligence")
+def get_dns_threat_intelligence(
+    limit: int = Query(default=500, ge=1, le=500),
+) -> dict[str, object]:
+    """Match DNS query history against active domain indicators."""
+    return analyse_dns_intelligence(limit=limit)
+
 
 @router.post("/security/threat-intelligence/import")
 def import_threat_intelligence(

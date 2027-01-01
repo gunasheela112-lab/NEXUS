@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Query
 
 from app.services.connectivity import get_connectivity_checks
+from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.network import get_network_interfaces
 from app.services.traffic import compare_network_snapshots
@@ -41,6 +42,12 @@ def list_network_snapshots(
     snapshots = get_network_snapshots(limit=limit)
     return {"snapshots": snapshots, "count": len(snapshots)}
 
+
+
+@router.get("/events")
+def list_network_events() -> dict[str, object]:
+    """Detect explainable changes between the two most recent snapshots."""
+    return detect_network_events(get_network_snapshots(limit=2))
 
 
 @router.get("/traffic")

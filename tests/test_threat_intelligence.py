@@ -10,6 +10,7 @@ from app.services.threat_intelligence import (
     get_threat_indicators,
     import_threat_indicators,
     match_threat_indicators,
+    match_threat_indicators_against_events,
 )
 
 
@@ -95,3 +96,27 @@ def test_match_without_scan_is_unavailable(tmp_path):
         {"indicator_type": "ip", "indicator_value": "8.8.8.8", "source": "Feed"},
     ], db)
     assert match_threat_indicators(db)["available"] is False
+
+
+def test_matches_imported_public_ip_against_supplied_security_events(tmp_path):
+    db = tmp_path / "nexus.db"
+    import_threat_indicators([{
+        "indicator_type": "ip",
+        "indicator_value": "8.8.8.8",
+        "source": "Test Feed",
+        "confidence": 85,
+    }], db)
+    result = match_threat_indicators_against_events([
+        {"source_ip": "8.8.8.8", "target_ip": "192.168.1.10"},
+        {"source_ip": "192.168.1.20", "target_ip": "192.168.1.30"},
+    ], db)
+    assert result["count"] == 1
+    assert result["matches"][0]["matched_field"] == "source_ip"
+    assert result["attack_confirmed"] is False
+
+
+def test_event_matching_rejects_invalid_and_oversized_batches(tmp_path):
+    with pytest.raises(ValueError):
+        match_threat_indicators_against_events([{"source_ip": "not-an-ip"}], tmp_path / "nexus.db")
+    with pytest.raises(ValueError):
+        match_threat_indicators_against_events([{}] * 501, tmp_path / "nexus.db")

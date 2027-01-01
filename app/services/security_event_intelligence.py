@@ -234,9 +234,18 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
         ),
         "limitations": [
             "The quality and completeness of findings depend on the supplied event records.",
-            "A pattern indicator is not proof of an attack, successful access, or malicious intent.",
-            "Approved scanners, monitoring systems, NAT, shared proxies, and client retries can produce similar patterns.",
-            "This endpoint does not ingest operating-system logs automatically or retain submitted records.",
+            (
+                "A pattern indicator is not proof of an attack, successful access, "
+                "or malicious intent."
+            ),
+            (
+                "Approved scanners, monitoring systems, NAT, shared proxies, and "
+                "client retries can produce similar patterns."
+            ),
+            (
+                "This endpoint does not ingest operating-system logs automatically "
+                "or retain submitted records."
+            ),
             "No account is locked, host is blocked, or network setting is changed.",
         ],
         "attack_confirmed": False,

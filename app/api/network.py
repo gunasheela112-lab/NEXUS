@@ -23,13 +23,13 @@ from app.services.events import detect_network_events
 from app.services.health_history import get_health_check_history, record_health_check
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
+from app.services.incident_intelligence import build_incident_intelligence
 from app.services.investigation_cases import (
     create_investigation_case,
     list_investigation_cases,
     update_investigation_case_status,
 )
 from app.services.investigation_report import build_investigation_report
-from app.services.incident_intelligence import build_incident_intelligence
 from app.services.network import get_network_interfaces
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events

@@ -115,9 +115,15 @@ def correlate_security_events_with_dns(
             "Submitted security event records are analysed in memory and are not stored.",
             "Only the latest 500 locally stored DNS metadata records are considered.",
             "Shared hosting, CDNs, proxies, NAT, and address reuse can create ambiguous matches.",
-            "A DNS answer and a later event involving the same IP do not prove causation or communication.",
+            (
+                "A DNS answer and a later event involving the same IP do not prove "
+                "causation or communication."
+            ),
             "Domain indicator matches require an active locally imported indicator.",
-            "No usernames, passwords, raw log lines, or packet payloads are retained by this analysis.",
+            (
+                "No usernames, passwords, raw log lines, or packet payloads are "
+                "retained by this analysis."
+            ),
             "No attack is confirmed and no network or account action is performed.",
         ],
         "attack_confirmed": False,

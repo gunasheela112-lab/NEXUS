@@ -74,3 +74,51 @@ def test_empty_oversized_batches_and_invalid_limits_are_rejected(tmp_path):
         record_dns_query_events([dns_event()] * 501, tmp_path / "nexus.db")
     with pytest.raises(ValueError):
         get_dns_query_history(limit=0, db_path=tmp_path / "nexus.db")
+
+
+def test_dns_query_rate_requires_a_60_second_burst(tmp_path):
+    db = tmp_path / "nexus.db"
+    events = [
+        dns_event("busy.example", "NOERROR", second)
+        for second in range(20)
+    ]
+    record_dns_query_events(events, db)
+    result = analyse_dns_intelligence(db)
+    assert any(
+        item["signal"] == "high_dns_query_rate"
+        for item in result["findings"]
+    )
+
+
+def test_dns_queries_spread_over_time_do_not_form_a_burst(tmp_path):
+    db = tmp_path / "nexus.db"
+    events = [
+        {
+            **dns_event("slow.example", "NOERROR", 0),
+            "queried_at": f"2027-01-01T00:{minute:02d}:00Z",
+        }
+        for minute in range(20)
+    ]
+    record_dns_query_events(events, db)
+    result = analyse_dns_intelligence(db)
+    assert not any(
+        item["signal"] == "high_dns_query_rate"
+        for item in result["findings"]
+    )
+
+
+def test_resolver_error_burst_is_reported(tmp_path):
+    db = tmp_path / "nexus.db"
+    events = [
+        dns_event("service.example", "SERVFAIL", second)
+        for second in range(5)
+    ]
+    record_dns_query_events(events, db)
+    result = analyse_dns_intelligence(db)
+    finding = next(
+        item for item in result["findings"]
+        if item["signal"] == "dns_resolver_error_burst"
+    )
+    assert finding["event_count"] == 5
+    assert finding["attack_confirmed"] is False
+

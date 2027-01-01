@@ -43,6 +43,7 @@ from app.services.service_profiles import get_latest_device_roles, get_latest_se
 from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
 from app.services.traffic_intelligence import analyse_traffic_intelligence
+from app.services.traffic_behaviour import analyse_traffic_behaviour
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 
@@ -360,6 +361,20 @@ def get_network_traffic_intelligence(
         return analyse_traffic_intelligence(
             get_network_snapshots(limit=2),
             utilisation_warning_percent=utilisation_warning_percent,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/traffic/behaviour")
+def get_traffic_behaviour(
+    minimum_samples: int = Query(default=3, ge=2, le=20),
+) -> dict[str, object]:
+    """Compare latest interface traffic with earlier per-interface baselines."""
+    try:
+        return analyse_traffic_behaviour(
+            get_network_snapshots(limit=minimum_samples + 2),
+            minimum_samples=minimum_samples,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

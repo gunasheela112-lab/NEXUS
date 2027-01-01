@@ -338,3 +338,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added a bounded API endpoint: POST /api/v1/network/security/network-integrity.
 - Added synthetic tests for conflicts, matching observations, unexpected DHCP servers, extra gateway observations, and invalid input.
 - No packet capture, active network probing, automatic trust decisions, or configuration changes are performed by this feature. Findings do not prove spoofing or malicious intent.
+
+## Device identity and behaviour intelligence
+
+- Added local device profiles derived from existing inventory scan history.
+- Tracks first seen, last seen, latest-scan presence, and number of recorded sightings.
+- Compares consecutive sightings for IP-address, interface-status, and reported link-speed changes.
+- Classifies the MAC address first-octet local-administered bit as locally administered/randomised or universally administered. This is a bit-level classification, not proof of device identity.
+- Vendor remains unresolved unless a trusted local OUI registry is configured; no MAC address is sent to an external lookup service.
+- Added GET /api/v1/network/inventory/device-intelligence and a dashboard panel.
+- Added synthetic tests for profile history, observed changes, MAC bit classification, missing databases, and interface-name fallback.
+- MAC randomisation, spoofing, virtual interfaces, and incomplete scan history can affect identity continuity. Observations do not establish a physical device or its owner.

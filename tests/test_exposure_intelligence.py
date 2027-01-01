@@ -1,5 +1,7 @@
 """Tests for service exposure change intelligence."""
 
+# ruff: noqa: E501
+
 from app.services import exposure_intelligence
 
 

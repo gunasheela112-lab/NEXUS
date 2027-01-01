@@ -12,6 +12,7 @@ from app.services.discovery_history import (
 )
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
+from app.services.investigation_report import build_investigation_report
 from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.network import get_network_interfaces
 from app.services.security_assessment import assess_network_events
@@ -189,3 +190,9 @@ def get_network_service_profiles() -> dict[str, object]:
 def compare_network_traffic() -> dict[str, object]:
     """Compare traffic counters between the two most recent snapshots."""
     return compare_network_snapshots(get_network_snapshots(limit=2))
+
+
+@router.get("/security/investigation-report")
+def get_network_investigation_report() -> dict[str, object]:
+    """Return a consolidated evidence-based report for the latest LAN scan."""
+    return build_investigation_report()

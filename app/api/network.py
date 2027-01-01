@@ -23,6 +23,7 @@ from app.services.discovery_history import (
     record_discovery_observation,
 )
 from app.services.events import detect_network_events
+from app.services.exposure_intelligence import build_service_exposure_intelligence
 from app.services.health_history import get_health_check_history, record_health_check
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
@@ -309,6 +310,12 @@ def list_combined_network_events() -> dict[str, object]:
         "events": combined,
         "count": len(combined),
     }
+
+@router.get("/security/exposure-intelligence")
+def get_service_exposure_intelligence() -> dict[str, object]:
+    """Review newly responding common remote-access and file-service ports."""
+    return build_service_exposure_intelligence()
+
 
 @router.get("/security/assessment")
 def get_network_security_assessment() -> dict[str, object]:

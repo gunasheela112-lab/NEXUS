@@ -147,8 +147,21 @@ function renderTopology(data){
 
     const caseData=await fetch('/api/v1/network/security/cases').then(response=>response.json());
     $('case-count').textContent=caseData.count+' saved case(s)';
-    $('case-list').innerHTML=caseData.cases.length?caseData.cases.map(item=>'<article class="event"><div class="event-head"><strong>#'+fmt(item.id)+' · '+safe(item.title)+'</strong><span class="pill">'+safe(item.status)+'</span></div><p class="muted">'+safe(item.created_at)+' · Scan #'+fmt(item.report.scan.scan_id)+'</p><p>'+safe(item.notes||'No notes added.')+'</p><div class="form-row"><button class="button secondary" data-case="'+item.id+'" data-status="acknowledged">Acknowledge</button><button class="button secondary" data-case="'+item.id+'" data-status="resolved">Resolve</button><button class="button secondary" data-case="'+item.id+'" data-status="open">Reopen</button></div></article>').join(''):'<div class="empty">No saved investigation cases.</div>';
+    $('case-list').innerHTML=caseData.cases.length?caseData.cases.map(item=>'<article class="event"><div class="event-head"><strong>#'+fmt(item.id)+' · '+safe(item.title)+'</strong><span class="pill">'+safe(item.status)+'</span></div><p class="muted">'+safe(item.created_at)+' · Scan #'+fmt(item.report.scan.scan_id)+'</p><p>'+safe(item.notes||'No notes added.')+'</p><div class="form-row"><button class="button secondary" data-case="'+item.id+'" data-status="acknowledged">Acknowledge</button><button class="button secondary" data-case="'+item.id+'" data-status="resolved">Resolve</button><button class="button secondary" data-case="'+item.id+'" data-status="open">Reopen</button></div><div class="form-row"><input id="case-note-'+item.id+'" maxlength="2000" placeholder="Add investigation note"><button class="button secondary" data-add-note="'+item.id+'">Add note</button><button class="button secondary" data-view-activity="'+item.id+'">View activity</button></div><div class="muted" id="case-activity-'+item.id+'"></div></article>').join(''):'<div class="empty">No saved investigation cases.</div>';
     document.querySelectorAll('[data-case]').forEach(button=>button.addEventListener('click',async()=>{await fetch('/api/v1/network/security/cases/'+button.dataset.case,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:button.dataset.status})});await refresh();}));
+    document.querySelectorAll('[data-add-note]').forEach(button=>button.addEventListener('click',async()=>{
+      const caseId=button.dataset.addNote;const field=$('case-note-'+caseId);const note=field.value.trim();
+      if(!note){field.focus();return;}
+      const response=await fetch('/api/v1/network/security/cases/'+caseId+'/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});
+      const result=await response.json();
+      if(!response.ok){$('case-activity-'+caseId).textContent=result.detail||'Could not save note.';return;}
+      field.value='';$('case-activity-'+caseId).textContent='Note saved at '+result.created_at;
+    }));
+    document.querySelectorAll('[data-view-activity]').forEach(button=>button.addEventListener('click',async()=>{
+      const caseId=button.dataset.viewActivity;const response=await fetch('/api/v1/network/security/cases/'+caseId+'/activity');
+      const result=await response.json();
+      $('case-activity-'+caseId).textContent=response.ok?(result.activities.map(item=>item.created_at+' · '+item.activity_type.replaceAll('_',' ')+': '+item.detail).join(' | ')||'No activity recorded yet.'):result.detail||'Could not load activity.';
+    }));
     const monitoring=await get('/health/monitoring');
     $('monitoring-status').textContent=monitoring.enabled?'Enabled':'Disabled';
     $('monitoring-details').textContent=monitoring.enabled?'Scheduled checks are active in this application process.':'Scheduled checks are disabled. Manual connectivity checks remain available.';

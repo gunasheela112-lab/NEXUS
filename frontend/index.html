@@ -42,6 +42,7 @@
     <article class="panel"><h3>Connectivity checks</h3><div id="connectivity"><div class="empty">Checking endpoints…</div></div></article>
   </section>
   <section class="panel history"><div class="panel-head"><h3>Historical device inventory</h3><span class="muted" id="inventory-status">No inventory scans yet</span></div><div class="table-wrap"><table><thead><tr><th>Identity</th><th>Interface</th><th>IP addresses observed</th><th>First seen</th><th>Last seen</th><th>Presence</th></tr></thead><tbody id="inventory-history"><tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr></tbody></table></div></section>\n  <section class="panel history"><div class="panel-head"><h3>Detected network events</h3><span class="muted" id="event-count">Waiting for snapshots</span></div><div id="events"><div class="empty">Save two snapshots to detect changes.</div></div></section>
+  <section class="panel history"><div class="panel-head"><h3>Security intelligence assessment</h3><span class="muted" id="security-assessment-status">Waiting for comparable LAN scans</span></div><p class="muted">Evidence-based review of observed changes. Findings are not proof of an attack.</p><div id="security-assessment"><div class="empty">Complete two authorised scans of the same private subnet to assess changes.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic since previous snapshot</h3><span class="muted" id="traffic-period">No comparison yet</span></div><div id="traffic"><div class="empty">Save at least two snapshots to compare traffic.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Recent monitoring history</h3><span class="muted" id="history-status">Latest 5 snapshots</span></div><div class="table-wrap"><table><thead><tr><th>Snapshot</th><th>Captured at (UTC)</th><th>Interfaces</th></tr></thead><tbody id="history"><tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr></tbody></table></div></section>
   <section class="panel history" id="lan-discovery">
@@ -70,9 +71,9 @@ function safe(value){return String(value??'—').replace(/[&<>"']/g,c=>({'&':'&a
 async function refresh(){
   $('refresh').disabled=true;
   try{
-    const [network,checks,history,traffic,events,inventory,discoveryHistory]=await Promise.all([
+    const [network,checks,history,traffic,events,inventory,discoveryHistory,securityAssessment]=await Promise.all([
       get('/api/v1/network/interfaces'),get('/api/v1/network/connectivity'),
-      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events/combined'),get('/api/v1/network/inventory/history'),get('/api/v1/network/discovery/history')
+      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events/combined'),get('/api/v1/network/inventory/history'),get('/api/v1/network/discovery/history'),get('/api/v1/network/security/assessment')
     ]);
     const interfaces=network.interfaces||[],up=interfaces.filter(x=>x.is_up);
     $('interface-count').textContent=interfaces.length;$('up-count').textContent=up.length;
@@ -92,6 +93,9 @@ async function refresh(){
     $('inventory-history').innerHTML=(inventory.devices||[]).length?inventory.devices.map(d=>'<tr><td><strong>'+safe(d.identity)+'</strong></td><td>'+safe(d.interface)+'</td><td>'+safe((d.ip_addresses||[]).join(', ')||'—')+'</td><td>'+safe(d.first_seen)+'</td><td>'+safe(d.last_seen)+'</td><td><span class="pill">'+(d.present?'PRESENT':'NOT SEEN')+'</span></td></tr>').join(''):'<tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr>';
     $('event-count').textContent=events.count+' correlated event(s)';
     $('events').innerHTML=events.events.length?events.events.map(e=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(e.type.replaceAll('_',' '))+'</strong><span class="pill">'+safe(e.source.replaceAll('_',' '))+' · '+safe(e.severity||'info')+'</span></div><div class="muted">'+safe(e.message)+'</div></div>').join(''):'<div class="empty">No correlated changes detected yet. Save two network snapshots and complete two authorised scans of the same subnet.</div>';
+    const assessment=securityAssessment.assessment||{};
+    $('security-assessment-status').textContent=securityAssessment.available?assessment.count+' finding(s) · attack confirmation: NO':'Waiting for comparable LAN scans';
+    $('security-assessment').innerHTML=securityAssessment.available&&assessment.findings.length?assessment.findings.map(finding=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(finding.signal.replaceAll('_',' '))+' · '+safe(finding.ip_address)+'</strong><span class="pill">'+safe(finding.risk_level)+' · '+safe(finding.confidence)+' confidence</span></div><div class="muted">'+safe(finding.reason)+'</div><div class="muted"><strong>Evidence:</strong> '+safe(finding.evidence.join(' '))+'</div><div class="muted"><strong>Next step:</strong> '+safe(finding.recommended_action)+'</div></div>').join(''):'<div class="empty">'+safe(securityAssessment.available?'No current findings require security review.':securityAssessment.message||'Complete two authorised scans of the same private subnet.')+'</div>';
     $('traffic-period').textContent=traffic.available?'Snapshot #'+traffic.from_snapshot_id+' → #'+traffic.to_snapshot_id:'Waiting for another snapshot';
     $('traffic').innerHTML=traffic.available&&traffic.interfaces.length?traffic.interfaces.map(x=>{
       const d=x.deltas||{},v=d.bytes_received??0,s=d.bytes_sent??0,max=Math.max(v,s,1);

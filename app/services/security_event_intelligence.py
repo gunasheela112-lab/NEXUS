@@ -1,7 +1,5 @@
 """Passive analysis of supplied, structured security event records."""
 
-# ruff: noqa: E501
-
 from collections import defaultdict
 from datetime import UTC, datetime
 from ipaddress import ip_address
@@ -10,6 +8,7 @@ from typing import Any
 AUTH_FAILURE_THRESHOLD = 5
 PORT_DIVERSITY_THRESHOLD = 8
 TARGET_DIVERSITY_THRESHOLD = 8
+CONNECTION_BURST_THRESHOLD = 10
 WINDOW_SECONDS = 60
 
 
@@ -25,8 +24,25 @@ def _timestamp(value: Any) -> datetime:
     return parsed.astimezone(UTC)
 
 
+def _peak_window(
+    events: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return the largest chronological event subset within the configured window."""
+    best: list[dict[str, Any]] = []
+    left = 0
+    for right, event in enumerate(events):
+        while (
+            event["timestamp"] - events[left]["timestamp"]
+        ).total_seconds() > WINDOW_SECONDS:
+            left += 1
+        candidate = events[left:right + 1]
+        if len(candidate) > len(best):
+            best = candidate
+    return best
+
+
 def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
-    """Detect repeated failures and broad connection patterns in supplied event data."""
+    """Detect repeated failures and time-bounded connection patterns in supplied data."""
     if not events:
         raise ValueError("Provide at least one security event.")
     if len(events) > 500:
@@ -58,37 +74,34 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
         })
 
     normalised.sort(key=lambda item: item["timestamp"])
-    findings = []
-    auth_groups: dict[tuple[str, str | None], list[datetime]] = defaultdict(list)
+    findings: list[dict[str, object]] = []
+    auth_groups: dict[tuple[str, str | None], list[dict[str, Any]]] = defaultdict(list)
     attempts_by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for event in normalised:
         if event["event_type"] == "authentication_failure":
-            auth_groups[(event["source_ip"], event["target_ip"])].append(event["timestamp"])
-        elif event["event_type"] == "connection_attempt":
+            auth_groups[(event["source_ip"], event["target_ip"])].append(event)
+        else:
             attempts_by_source[event["source_ip"]].append(event)
 
-    for (source, target), timestamps in auth_groups.items():
-        matching_window = next(
-            (
-                timestamps[index:index + AUTH_FAILURE_THRESHOLD]
-                for index in range(len(timestamps) - AUTH_FAILURE_THRESHOLD + 1)
-                if (
-                    timestamps[index + AUTH_FAILURE_THRESHOLD - 1] - timestamps[index]
-                ).total_seconds() <= WINDOW_SECONDS
-            ),
-            [],
-        )
-        if not matching_window:
+    for (source, target), source_events in auth_groups.items():
+        matching_window = _peak_window(source_events)
+        if len(matching_window) < AUTH_FAILURE_THRESHOLD:
             continue
         findings.append({
             "signal": "repeated_authentication_failures",
-            "priority": "high" if len(timestamps) >= 10 else "moderate",
+            "priority": "high" if len(matching_window) >= 10 else "moderate",
             "source_ip": source,
             "target_ip": target,
             "event_count": len(matching_window),
-            "window_seconds": round((matching_window[-1] - matching_window[0]).total_seconds(), 2),
+            "window_seconds": round(
+                (
+                    matching_window[-1]["timestamp"]
+                    - matching_window[0]["timestamp"]
+                ).total_seconds(),
+                2,
+            ),
             "evidence": [
-                f"{len(timestamps)} authentication-failure records were supplied "
+                f"{len(matching_window)} authentication-failure records were supplied "
                 f"for source {source} and target {target or 'unspecified'}."
             ],
             "recommended_review": (
@@ -98,40 +111,65 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
         })
 
     for source, attempts in attempts_by_source.items():
-        if len(attempts) < PORT_DIVERSITY_THRESHOLD:
-            continue
-        for target in sorted({item["target_ip"] for item in attempts if item["target_ip"]}):
-            subset = [item for item in attempts if item["target_ip"] == target]
-            ports = sorted({item["destination_port"] for item in subset if item["destination_port"]})
+        by_target: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for event in attempts:
+            if event["target_ip"]:
+                by_target[event["target_ip"]].append(event)
+
+        for target, target_events in by_target.items():
+            target_events.sort(key=lambda item: item["timestamp"])
+            window = _peak_window(target_events)
+            ports = sorted({
+                item["destination_port"]
+                for item in window
+                if item["destination_port"] is not None
+            })
             if len(ports) >= PORT_DIVERSITY_THRESHOLD:
                 findings.append({
                     "signal": "port_scan_like_connection_pattern",
                     "priority": "moderate",
                     "source_ip": source,
                     "target_ip": target,
-                    "event_count": len(subset),
+                    "event_count": len(window),
                     "distinct_destination_ports": ports,
+                    "window_seconds": round(
+                        (window[-1]["timestamp"] - window[0]["timestamp"]).total_seconds(),
+                        2,
+                    ),
                     "evidence": [
-                        f"Source {source} has {len(ports)} distinct destination ports "
-                        f"recorded against {target}."
+                        f"Source {source} has attempts to {len(ports)} distinct ports "
+                        f"on {target} within a 60-second window."
                     ],
                     "recommended_review": (
-                        "Verify the source host's authorised scanning or administration "
-                        "activity and compare the timestamps with approved change records."
+                        "Verify whether the source is an approved scanner or administration "
+                        "system and compare with authorised change records."
                     ),
                 })
-        targets = sorted({item["target_ip"] for item in attempts if item["target_ip"]})
+
+        target_window = _peak_window(attempts)
+        targets = sorted({
+            item["target_ip"]
+            for item in target_window
+            if item["target_ip"] is not None
+        })
         if len(targets) >= TARGET_DIVERSITY_THRESHOLD:
             findings.append({
                 "signal": "broad_target_connection_pattern",
                 "priority": "moderate",
                 "source_ip": source,
                 "target_ip": None,
-                "event_count": len(attempts),
+                "event_count": len(target_window),
                 "distinct_targets": targets,
+                "window_seconds": round(
+                    (
+                        target_window[-1]["timestamp"]
+                        - target_window[0]["timestamp"]
+                    ).total_seconds(),
+                    2,
+                ),
                 "evidence": [
-                    f"Source {source} has connection-attempt records for "
-                    f"{len(targets)} distinct targets."
+                    f"Source {source} has attempts to {len(targets)} distinct targets "
+                    "within a 60-second window."
                 ],
                 "recommended_review": (
                     "Confirm whether the source is an approved monitoring, discovery, "
@@ -139,7 +177,42 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
                 ),
             })
 
-    findings.sort(key=lambda item: (item["priority"] != "high", item["signal"], item["source_ip"]))
+        burst_groups: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+        for event in attempts:
+            if event["target_ip"] and event["destination_port"] is not None:
+                burst_groups[(event["target_ip"], event["destination_port"])].append(event)
+        for (target, port), port_events in burst_groups.items():
+            window = _peak_window(port_events)
+            if len(window) < CONNECTION_BURST_THRESHOLD:
+                continue
+            findings.append({
+                "signal": "repeated_connection_attempt_burst",
+                "priority": "moderate",
+                "source_ip": source,
+                "target_ip": target,
+                "destination_port": port,
+                "event_count": len(window),
+                "window_seconds": round(
+                    (window[-1]["timestamp"] - window[0]["timestamp"]).total_seconds(),
+                    2,
+                ),
+                "evidence": [
+                    f"{len(window)} connection attempts from {source} to {target}:{port} "
+                    "were recorded within a 60-second window."
+                ],
+                "recommended_review": (
+                    "Check service availability, client retry behaviour, and approved "
+                    "monitoring activity before treating the pattern as hostile."
+                ),
+            })
+
+    findings.sort(
+        key=lambda item: (
+            item["priority"] != "high",
+            item["signal"],
+            str(item.get("source_ip", "")),
+        )
+    )
     return {
         "available": True,
         "events_analysed": len(normalised),
@@ -150,16 +223,19 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
             "authentication_window_seconds": WINDOW_SECONDS,
             "distinct_ports": PORT_DIVERSITY_THRESHOLD,
             "distinct_targets": TARGET_DIVERSITY_THRESHOLD,
+            "connection_attempt_burst": CONNECTION_BURST_THRESHOLD,
+            "connection_window_seconds": WINDOW_SECONDS,
         },
         "method": (
-            "Deterministic grouping of supplied structured event records. Events are grouped "
-            "by source and target; connection-pattern diversity is measured across the supplied "
-            "batch. No packet capture or live network probing is performed."
+            "Deterministic rolling-window analysis of supplied structured event records. "
+            "Authentication failures, distinct destination ports, distinct targets, and "
+            "repeated destination attempts are grouped by source. No packet capture or "
+            "live network probing is performed."
         ),
         "limitations": [
             "The quality and completeness of findings depend on the supplied event records.",
             "A pattern indicator is not proof of an attack, successful access, or malicious intent.",
-            "Approved scanners, monitoring systems, NAT, and shared proxies can produce similar patterns.",
+            "Approved scanners, monitoring systems, NAT, shared proxies, and client retries can produce similar patterns.",
             "This endpoint does not ingest operating-system logs automatically or retain submitted records.",
             "No account is locked, host is blocked, or network setting is changed.",
         ],

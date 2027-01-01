@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.services.alerts import evaluate_health_alerts, get_alert_history
+from app.services.baselines import analyse_network_baselines
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
 from app.services.diagnostics import (
@@ -189,6 +190,18 @@ def list_network_alerts(
 ) -> dict[str, object]:
     """Return active alerts and recent trigger/recovery events."""
     return get_alert_history(limit=limit)
+
+
+@router.get("/health/baselines")
+def get_network_health_baselines(
+    minimum_samples: int = Query(default=5, ge=3, le=50),
+    history_limit: int = Query(default=100, ge=10, le=500),
+) -> dict[str, object]:
+    """Compare recent network health with a minimum historical baseline."""
+    return analyse_network_baselines(
+        minimum_samples=minimum_samples,
+        history_limit=history_limit,
+    )
 
 
 @router.get("/health/history")

@@ -98,3 +98,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Security comparisons are included only when the two latest scans cover the same subnet.
 - Added an investigation report panel to the dashboard.
 - The report is read-only and does not confirm attacks, vulnerabilities, physical device identities, or operating systems.
+
+
+## Investigation case tracking
+
+- Added a persistent SQLite-backed case register in `app/services/investigation_cases.py`.
+- Added API endpoints to create, list, and update investigation case status.
+- Each case stores a point-in-time copy of the investigation report so later scans do not silently rewrite earlier evidence.
+- Case statuses are explicitly managed as open, acknowledged, or resolved.
+- Added dashboard controls for creating cases, recording notes, and changing case status.
+- Cases require an existing authorised discovery report; no automatic blocking or remediation is performed.

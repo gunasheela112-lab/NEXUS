@@ -118,3 +118,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The dashboard now displays the historical health summary.
 - Each connectivity check remains a bounded TCP connection attempt; it does not prove end-to-end application health.
 - Checks are recorded when `GET /api/v1/network/connectivity` is called; no background scheduler or continuous monitoring has been enabled yet.
+
+
+## Opt-in scheduled network health monitoring
+
+- Added an asynchronous in-process monitoring worker in `app/services/monitoring.py`.
+- Monitoring is disabled by default and starts only when `NEXUS_MONITORING_ENABLED=true`.
+- The interval is configured by `NEXUS_MONITORING_INTERVAL_SECONDS`, bounded between 15 seconds and 24 hours.
+- The FastAPI lifespan starts and gracefully stops the worker.
+- Each scheduled check records existing bounded TCP reachability and latency results to SQLite.
+- Added `GET /health/monitoring` and a dashboard status panel.
+- The worker is in-process: multiple application workers or replicas can each run their own loop. A dedicated singleton worker service is a future deployment improvement.
+- This feature does not automatically block hosts, change firewall rules, or send notifications outside the application.

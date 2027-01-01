@@ -33,7 +33,7 @@ def analyse_traffic_behaviour(
     samples_by_interface: dict[str, dict[str, list[float]]] = defaultdict(
         lambda: {"sent": [], "received": []}
     )
-    for index in range(1, len(snapshots) - 1):
+    for index in range(2, len(snapshots)):
         pair = analyse_traffic_intelligence(snapshots[index - 1:index + 1])
         if not pair.get("available"):
             continue

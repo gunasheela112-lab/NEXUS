@@ -45,6 +45,7 @@ from app.services.network_behaviour import build_network_behaviour_intelligence
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
 from app.services.network_integrity import analyse_network_integrity
+from app.services.network_degradation import analyse_network_degradation
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
@@ -326,6 +327,21 @@ def get_network_health_baselines(
         minimum_samples=minimum_samples,
         history_limit=history_limit,
     )
+
+
+@router.get("/health/degradation")
+def get_network_degradation(
+    history_limit: int = Query(default=100, ge=10, le=500),
+    persistence_samples: int = Query(default=3, ge=2, le=10),
+) -> dict[str, object]:
+    """Summarise persistent latency and connectivity degradation."""
+    try:
+        return analyse_network_degradation(
+            history_limit=history_limit,
+            persistence_samples=persistence_samples,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/health/history")

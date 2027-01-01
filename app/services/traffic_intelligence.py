@@ -135,7 +135,10 @@ def analyse_traffic_intelligence(
             "Rates are estimated from operating-system interface counters between two saved snapshots.",
             "Utilisation is estimated only when the interface reports a positive link speed; virtual and wireless speeds may be unavailable or negotiated dynamically.",
             "A high utilisation indicator is not proof of congestion. Queue depth, link duplex, direction-specific capacity, and application demand are not measured.",
-            "Counter resets and interface changes can make rate estimates unavailable or incomplete.",
+            (
+                "Counter resets and interface changes can make rate estimates unavailable or "
+                "incomplete."
+            ),
             "No packet payload is captured and no network settings are modified.",
         ],
     }

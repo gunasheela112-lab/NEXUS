@@ -80,3 +80,28 @@ def test_network_inventory_endpoint(monkeypatch) -> None:
         ],
         "count": 1,
     }
+
+def test_inventory_scan_endpoint(monkeypatch) -> None:
+    interfaces = [{"name": "Ethernet", "mac_address": "00:11:22:33:44:55"}]
+    expected = {"scan_id": 3, "timestamp": "2027-01-01T00:00:00+00:00", "count": 1}
+    monkeypatch.setattr(network, "get_network_interfaces", lambda: interfaces)
+    monkeypatch.setattr(
+        network,
+        "record_inventory_observation",
+        lambda observed: expected,
+    )
+
+    response = client.post("/api/v1/network/inventory/scan")
+
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_inventory_history_endpoint(monkeypatch) -> None:
+    expected = {"latest_scan_id": 3, "devices": [], "count": 0}
+    monkeypatch.setattr(network, "get_inventory_history", lambda: expected)
+
+    response = client.get("/api/v1/network/inventory/history")
+
+    assert response.status_code == 200
+    assert response.json() == expected

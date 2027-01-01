@@ -2,6 +2,7 @@
 
 # ruff: noqa: I001
 import ipaddress
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -94,7 +95,21 @@ def build_correlation_analysis(
 ) -> dict[str, object]:
     """Collect current network, discovery, and active health-alert evidence."""
     evidence: list[dict[str, Any]] = []
-    snapshots = get_network_snapshots(limit=2, db_path=db_path)
+    path = Path(db_path or "data/nexus.db")
+    if db_path is None:
+        import os
+
+        path = Path(os.getenv("NEXUS_DATABASE_PATH", str(path)))
+    if path.exists():
+        with sqlite3.connect(path) as connection:
+            snapshot_table = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='network_snapshots'"
+            ).fetchone()
+    else:
+        snapshot_table = None
+    snapshots = (
+        get_network_snapshots(limit=2, db_path=db_path) if snapshot_table else []
+    )
     network_events = detect_network_events(snapshots)
     discovery_events = get_discovery_events(db_path)
     alert_history = get_alert_history(db_path=db_path)

@@ -207,3 +207,22 @@ def test_service_profiles_endpoint_returns_latest_scan_profiles(monkeypatch) -> 
 
     assert response.status_code == 200
     assert response.json() == expected
+
+
+def test_network_topology_endpoint_returns_latest_scan_graph(monkeypatch) -> None:
+    expected = {
+        "available": True,
+        "scan_id": 2,
+        "subnet": "192.168.1.0/24",
+        "hosts_checked": 254,
+        "nodes": [{"id": "subnet:192.168.1.0/24", "type": "subnet", "label": "192.168.1.0/24"}],
+        "edges": [],
+        "count": 0,
+        "limitations": [],
+    }
+    monkeypatch.setattr(network, "get_latest_network_topology", lambda: expected)
+
+    response = client.get("/api/v1/network/topology")
+
+    assert response.status_code == 200
+    assert response.json() == expected

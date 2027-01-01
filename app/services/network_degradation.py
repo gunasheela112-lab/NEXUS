@@ -1,7 +1,6 @@
 """Historical network degradation analysis using saved health observations."""
 
 from pathlib import Path
-from statistics import median
 from typing import Any
 
 from app.services.baselines import analyse_network_baselines
@@ -54,11 +53,12 @@ def analyse_network_degradation(
             and isinstance(item.get("latency_ms"), (int, float))
             and item["latency_ms"] >= 0
         ]
+        latency_threshold = baseline.get("latency_deviation_threshold_ms")
         persistent_latency = (
             len(recent_latencies) == persistence_samples
             and baseline_latency is not None
-            and all(value > baseline.get("latency_deviation_threshold_ms", float("inf"))
-                    for value in recent_latencies)
+            and isinstance(latency_threshold, (int, float))
+            and all(value > latency_threshold for value in recent_latencies)
         )
         recent_availability = (
             round(

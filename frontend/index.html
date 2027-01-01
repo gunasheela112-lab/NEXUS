@@ -29,7 +29,7 @@
 <body>
 <header><div class="brand"><div class="mark">N</div><div><h1>NEXUS</h1><p>NETWORK &amp; CYBERSECURITY INTELLIGENCE</p></div></div><span class="pill" id="app-status">CONNECTING</span></header>
 <main>
-  <section class="top"><div><h2>Network overview</h2><p class="sub">Live local interface and connectivity observations.</p></div><div class="actions"><button id="refresh">Refresh data</button><button class="primary" id="snapshot">Save snapshot</button></div></section>
+  <section class="top"><div><h2>Network overview</h2><p class="sub">Live local interface and connectivity observations.</p></div><div class="actions"><button id="refresh">Refresh data</button><button id="inventory-scan">Record inventory</button><button class="primary" id="snapshot">Save snapshot</button></div></section>
   <section class="cards">
     <article class="card"><div class="metric-label">Interfaces</div><div class="metric" id="interface-count">—</div><div class="metric-note">Detected on this machine</div></article>
     <article class="card"><div class="metric-label">Interfaces up</div><div class="metric" id="up-count">—</div><div class="metric-note">Currently operational</div></article>
@@ -40,7 +40,7 @@
     <article class="panel"><div class="panel-head"><h3>Network interfaces</h3><span class="status" id="interface-status">Awaiting data</span></div><div class="table-wrap"><table><thead><tr><th>Interface</th><th>MAC address</th><th>Status</th><th>IP address</th><th>Speed</th></tr></thead><tbody id="interfaces"><tr><td colspan="5" class="empty">Loading interfaces…</td></tr></tbody></table></div></article>
     <article class="panel"><h3>Connectivity checks</h3><div id="connectivity"><div class="empty">Checking endpoints…</div></div></article>
   </section>
-  <section class="panel history"><div class="panel-head"><h3>Detected network events</h3><span class="muted" id="event-count">Waiting for snapshots</span></div><div id="events"><div class="empty">Save two snapshots to detect changes.</div></div></section>
+  <section class="panel history"><div class="panel-head"><h3>Historical device inventory</h3><span class="muted" id="inventory-status">No inventory scans yet</span></div><div class="table-wrap"><table><thead><tr><th>Identity</th><th>Interface</th><th>IP addresses observed</th><th>First seen</th><th>Last seen</th><th>Presence</th></tr></thead><tbody id="inventory-history"><tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr></tbody></table></div></section>\n  <section class="panel history"><div class="panel-head"><h3>Detected network events</h3><span class="muted" id="event-count">Waiting for snapshots</span></div><div id="events"><div class="empty">Save two snapshots to detect changes.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic since previous snapshot</h3><span class="muted" id="traffic-period">No comparison yet</span></div><div id="traffic"><div class="empty">Save at least two snapshots to compare traffic.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Recent monitoring history</h3><span class="muted" id="history-status">Latest 5 snapshots</span></div><div class="table-wrap"><table><thead><tr><th>Snapshot</th><th>Captured at (UTC)</th><th>Interfaces</th></tr></thead><tbody id="history"><tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr></tbody></table></div></section>
   <p class="notice">NEXUS currently performs read-only local network observation. Traffic values are counter differences between saved snapshots, not packet-content inspection. This dashboard does not perform active scanning or change network settings.</p>
@@ -53,9 +53,9 @@ function safe(value){return String(value??'—').replace(/[&<>"']/g,c=>({'&':'&a
 async function refresh(){
   $('refresh').disabled=true;
   try{
-    const [network,checks,history,traffic,events]=await Promise.all([
+    const [network,checks,history,traffic,events,inventory]=await Promise.all([
       get('/api/v1/network/interfaces'),get('/api/v1/network/connectivity'),
-      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events')
+      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events'),get('/api/v1/network/inventory/history')
     ]);
     const interfaces=network.interfaces||[],up=interfaces.filter(x=>x.is_up);
     $('interface-count').textContent=interfaces.length;$('up-count').textContent=up.length;
@@ -69,6 +69,8 @@ async function refresh(){
     }).join(''):'<tr><td colspan="4" class="empty">No interfaces detected.</td></tr>';
     $('connectivity').innerHTML=(checks.checks||[]).map(x=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(x.name)+' · '+safe(x.host)+'</strong><span class="'+(x.reachable?'status':'muted')+'">'+(x.reachable?'Reachable':'Unavailable')+'</span></div><div class="muted">'+(x.latency_ms==null?'No latency measurement':safe(x.latency_ms)+' ms')+(x.error?' · '+safe(x.error):'')+'</div></div>').join('')||'<div class="empty">No checks returned.</div>';
     $('history').innerHTML=(history.snapshots||[]).map(x=>'<tr><td>#'+safe(x.id)+'</td><td>'+safe(x.timestamp)+'</td><td>'+((x.interfaces||[]).length)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr>';
+    $('inventory-status').textContent=inventory.count+' identities · latest scan #'+(inventory.latest_scan_id??'—');
+    $('inventory-history').innerHTML=(inventory.devices||[]).length?inventory.devices.map(d=>'<tr><td><strong>'+safe(d.identity)+'</strong></td><td>'+safe(d.interface)+'</td><td>'+safe((d.ip_addresses||[]).join(', ')||'—')+'</td><td>'+safe(d.first_seen)+'</td><td>'+safe(d.last_seen)+'</td><td><span class="pill">'+(d.present?'PRESENT':'NOT SEEN')+'</span></td></tr>').join(''):'<tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr>';
     $('event-count').textContent=events.available?events.count+' event(s)':'Waiting for snapshots';
     $('events').innerHTML=events.available&&events.events.length?events.events.map(e=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(e.type.replaceAll('_',' '))+'</strong><span class="pill">'+safe(e.severity)+'</span></div><div class="muted">'+safe(e.message)+'</div></div>').join(''):'<div class="empty">'+(events.available?'No changes detected between the latest snapshots.':'Save at least two snapshots to detect changes.')+'</div>';
     $('traffic-period').textContent=traffic.available?'Snapshot #'+traffic.from_snapshot_id+' → #'+traffic.to_snapshot_id:'Waiting for another snapshot';
@@ -80,6 +82,7 @@ async function refresh(){
   finally{$('refresh').disabled=false;}
 }
 $('refresh').addEventListener('click',refresh);
+$('inventory-scan').addEventListener('click',async()=>{const button=$('inventory-scan');button.disabled=true;try{const response=await fetch('/api/v1/network/inventory/scan',{method:'POST'});if(!response.ok)throw new Error('Could not record inventory');await refresh();button.textContent='Inventory recorded';setTimeout(()=>button.textContent='Record inventory',1800);}catch(error){$('app-status').textContent='INVENTORY FAILED';}finally{button.disabled=false;}});
 $('snapshot').addEventListener('click',async()=>{const button=$('snapshot');button.disabled=true;try{await fetch('/api/v1/network/snapshots',{method:'POST'}).then(r=>{if(!r.ok)throw new Error('Could not save snapshot');return r.json();});await refresh();button.textContent='Snapshot saved';setTimeout(()=>button.textContent='Save snapshot',1800);}catch(e){$('app-status').textContent='SAVE FAILED';}finally{button.disabled=false;}});
 refresh();
 </script>

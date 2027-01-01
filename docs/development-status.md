@@ -359,3 +359,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The dashboard displays the imbalance result alongside per-direction rates and historical deviations.
 - Asymmetric traffic is common in backups, streaming, downloads, uploads, and normal application workloads. This heuristic does not attribute traffic to a device or application and is not a data-exfiltration detector.
 - Analysis uses locally saved operating-system counters only; no packet payload capture, external lookup, or configuration changes.
+
+## Network performance quality intelligence
+
+- Extended the existing bounded TCP performance measurement with a nearest-rank 95th-percentile latency estimate and a jitter estimate.
+- Jitter is reported as the median absolute difference between consecutive successful TCP connection-establishment samples; it is unavailable when fewer than two successful samples exist.
+- The dashboard now displays average, median, P95, jitter estimate, latency range, and failed-connection ratio for each configured endpoint.
+- Added synthetic tests for percentile and jitter calculations and for insufficient successful samples.
+- These short-window statistics are not a long-term baseline. TCP connection-establishment failures are not equivalent to packet loss across the network, and this jitter estimate is not an ICMP/RTP jitter measurement.
+- Checks remain bounded to the configured endpoints, send no application payload, and do not change network settings.

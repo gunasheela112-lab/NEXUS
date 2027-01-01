@@ -183,3 +183,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The implementation uses fixed read-only operating-system queries with a short timeout; it does not probe, modify, or authenticate to the listed infrastructure.
 - DNS parsing is configuration-based. VPNs, multiple routing tables, virtual adapters, and per-interface policies may affect the active settings.
 - Added tests for Windows parsing, Linux parsing, and unsupported platforms.
+
+## Gateway and DNS health intelligence
+
+- Added `app/services/network_health.py` to check the configured IPv4 default gateway with one bounded ICMP echo request and each configured DNS server with one bounded UDP A-record query.
+- Added `GET /api/v1/network/health/context`; the optional `domain` query parameter defaults to `example.com`.
+- Added dashboard results for gateway response and per-server DNS resolution.
+- Checks are read-only and time-bounded. ICMP filtering can make a reachable gateway appear unresponsive; DNS results cover only the selected hostname and A-record query.
+- DNS response matching checks the transaction identifier and response flag. This is not DNSSEC validation, resolver authentication, a complete DNS diagnostic, or proof that all applications can resolve names.
+- No gateway, DNS, firewall, or routing settings are modified.
+- Added automated tests for successful and failed gateway checks, DNS responses and timeouts, invalid domains, and configured-context integration.

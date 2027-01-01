@@ -59,3 +59,11 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Hosts or ports that stop responding do not automatically create security findings.
 - Added `GET /api/v1/network/security/assessment` and a dashboard panel.
 - The assessment does not establish service versions, vulnerabilities, compromise, or confirmed attacks. It performs no blocking or configuration changes.
+
+## Heuristic service exposure profiles
+
+- Added `app/services/service_profiles.py` to map observed TCP ports to possible common services and broad categories.
+- Added `GET /api/v1/network/security/service-profiles`, using only the latest completed authorised LAN discovery scan.
+- Service labels carry low confidence because a port number alone cannot verify which service is running.
+- Unknown ports remain unclassified; no banners, payloads, service versions, or operating-system fingerprints are collected.
+- These profiles are exposure clues for human review, not proof of vulnerabilities, compromise, or malicious activity.

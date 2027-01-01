@@ -67,7 +67,7 @@ def build_risk_priorities(
             ports = {
                 int(port)
                 for value in evidence
-                for port in __import__("re").findall(r"TCP port (\\d+)", value)
+                for port in re.findall(r"TCP port (\\d+)", value)
             }
             points = max((PORT_WEIGHTS.get(port, 5) for port in ports), default=10)
             add_signal(

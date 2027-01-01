@@ -2,6 +2,7 @@
 
 import ipaddress
 import json
+import math
 import os
 import sqlite3
 from datetime import UTC, datetime
@@ -9,6 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from app.services.threat_intelligence import get_threat_indicators
+
+DNS_BEHAVIOUR_WINDOW_SECONDS = 60
+LONG_LABEL_MIN_LENGTH = 40
+HIGH_ENTROPY_MIN_BITS = 3.5
+TXT_BURST_MINIMUM = 10
 
 
 def _path(db_path: str | Path | None = None) -> Path:
@@ -155,6 +161,18 @@ def get_dns_query_history(
     return {"events": events, "count": len(events)}
 
 
+def _shannon_entropy(value: str) -> float:
+    """Return character-distribution entropy in bits per character."""
+    if not value:
+        return 0.0
+    counts = {character: value.count(character) for character in set(value)}
+    length = len(value)
+    return -sum(
+        (count / length) * math.log2(count / length)
+        for count in counts.values()
+    )
+
+
 def analyse_dns_intelligence(
     db_path: str | Path | None = None,
     limit: int = 500,
@@ -187,9 +205,12 @@ def analyse_dns_intelligence(
     domain_events: dict[str, list[datetime]] = {}
     nxdomain_events: dict[str, list[datetime]] = {}
     resolver_errors: dict[str, list[datetime]] = {}
+    txt_queries: dict[str, list[datetime]] = {}
     for event in history["events"]:
         timestamp = datetime.fromisoformat(_timestamp(event["queried_at"]))
         domain_events.setdefault(event["query_name"], []).append(timestamp)
+        if event["query_type"] == "TXT":
+            txt_queries.setdefault(event["query_name"], []).append(timestamp)
         if event["response_code"] == "NXDOMAIN":
             nxdomain_events.setdefault(event["query_name"], []).append(timestamp)
         if event["response_code"] in {"SERVFAIL", "REFUSED", "TIMEOUT"}:
@@ -207,6 +228,47 @@ def analyse_dns_intelligence(
             if count > best[0]:
                 best = (count, ordered[left], current)
         return best
+
+    for event in history["events"]:
+        labels = event["query_name"].split(".")
+        unusual_labels = [
+            label for label in labels
+            if len(label) >= LONG_LABEL_MIN_LENGTH
+            and _shannon_entropy(label) >= HIGH_ENTROPY_MIN_BITS
+        ]
+        if unusual_labels:
+            findings.append({
+                "signal": "long_high_entropy_dns_label",
+                "query_name": event["query_name"],
+                "label_length": max(len(label) for label in unusual_labels),
+                "label_entropy_bits": round(
+                    max(_shannon_entropy(label) for label in unusual_labels), 2
+                ),
+                "observed_at": event["queried_at"],
+                "priority": "review",
+                "review_required": True,
+                "attack_confirmed": False,
+                "evidence": [
+                    "A DNS label is unusually long and has high character diversity."
+                ],
+            })
+
+    for name, timestamps in txt_queries.items():
+        count, first, last = peak_window(timestamps)
+        if count >= TXT_BURST_MINIMUM:
+            findings.append({
+                "signal": "dns_txt_query_burst",
+                "query_name": name,
+                "event_count": count,
+                "window_seconds": round((last - first).total_seconds(), 2),
+                "priority": "review",
+                "review_required": True,
+                "attack_confirmed": False,
+                "evidence": [
+                    f"{count} TXT queries for {name} were recorded within a "
+                    "60-second window."
+                ],
+            })
 
     for name, timestamps in domain_events.items():
         count, first, last = peak_window(timestamps)
@@ -270,6 +332,8 @@ def analyse_dns_intelligence(
             "or malicious intent.",
             "Repeated NXDOMAIN responses can be caused by mistyped names, software "
             "retries, or normal application behaviour.",
+            "Long high-entropy labels and TXT bursts can be legitimate; these are "
+            "heuristics, not proof of DNS tunnelling or malware.",
             "No DNS packet payloads are stored and no query is sent to an "
             "external reputation provider.",
         ],

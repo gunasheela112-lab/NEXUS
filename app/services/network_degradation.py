@@ -131,7 +131,8 @@ def analyse_network_degradation(
             "Requires recorded health checks; missing samples can hide intermittent problems.",
             "TCP connection checks are not equivalent to end-to-end packet loss or ICMP latency.",
             "Possible diagnostic checks are investigation suggestions, not confirmed root causes.",
-            "Concurrent application load, routing changes, filtering, and endpoint conditions can affect measurements.",
+            "Concurrent application load, routing changes, filtering, and endpoint "
+            "conditions can affect measurements.",
             "No active remediation or network configuration changes are performed.",
         ],
     }

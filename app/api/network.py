@@ -36,6 +36,7 @@ from app.services.investigation_report import build_investigation_report
 from app.services.network import get_network_interfaces
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
+from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
@@ -119,6 +120,15 @@ def get_local_network_health(
         return get_network_health(domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/performance")
+def get_network_performance(
+    samples: int = Query(default=3, ge=1, le=5),
+    interval_seconds: float = Query(default=0.1, ge=0, le=1),
+) -> dict[str, object]:
+    """Measure bounded TCP latency and connection-failure ratios."""
+    return measure_network_performance(samples=samples, interval_seconds=interval_seconds)
 
 
 @router.get("/interfaces")

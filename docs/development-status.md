@@ -252,3 +252,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - A match is an indicator overlap requiring analyst review; it does not prove communication, compromise, or malicious intent.
 - Imported feed confidence is source-supplied metadata, not a NEXUS-calculated probability. Expired indicators are excluded from active results.
 - Added tests for normalisation, validation, expiry, upsert behaviour, local discovery matching availability, and event-log IP matching.
+
+
+## DNS intelligence and domain threat matching
+
+- Added `app/services/dns_intelligence.py` for validated DNS query metadata ingestion, history, and local domain-indicator matching.
+- Added `POST /api/v1/network/dns/events`, `GET /api/v1/network/dns/history`, and `GET /api/v1/network/dns/intelligence`.
+- Supports bounded batches of up to 500 records; validates DNS names, query types, response codes, resolver/answer IPs, timestamps, and source labels.
+- Stores query metadata only: query name/type, response code, resolver address, bounded response IP list, timestamp, and source. No packet payloads are captured.
+- Matches exact queried domain names against active, locally stored domain indicators and reports repeated NXDOMAIN responses as an informational signal.
+- Added dashboard controls to import authorised DNS audit exports and view query history and findings.
+- No automatic DNS interception or external reputation lookups are enabled. DNS observations and repeated NXDOMAIN responses are not proof of malicious activity.
+- Added tests for metadata history, domain indicator matches, repeated NXDOMAIN observations, validation, and batch/limit bounds.

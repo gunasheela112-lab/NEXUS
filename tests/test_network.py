@@ -140,3 +140,19 @@ def test_discovery_history_endpoint(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json() == expected
+
+
+def test_combined_events_endpoint_includes_both_sources(monkeypatch) -> None:
+    network_events = {"available": True, "events": [{"type": "interface_added"}], "count": 1}
+    discovery_events = {"available": True, "events": [{"type": "host_newly_observed"}], "count": 1}
+    monkeypatch.setattr(network, "get_network_snapshots", lambda limit: [])
+    monkeypatch.setattr(network, "detect_network_events", lambda snapshots: network_events)
+    monkeypatch.setattr(network, "get_discovery_events", lambda: discovery_events)
+
+    response = client.get("/api/v1/network/events/combined")
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 2
+    assert {item["source"] for item in response.json()["events"]} == {
+        "local_interface", "authorised_lan_discovery"
+    }

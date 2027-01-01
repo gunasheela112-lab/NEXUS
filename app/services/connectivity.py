@@ -1,11 +1,7 @@
 """Bounded, read-only TCP connectivity checks."""
 
-# Ruff I001 is disabled here because this mixed module/from import pair is
-# intentionally ordered to keep the standard-library imports together.
-# ruff: noqa: I001
-
-from socket import create_connection
 from time import perf_counter
+from socket import create_connection
 
 
 TARGETS = (

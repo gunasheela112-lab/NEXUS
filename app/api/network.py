@@ -14,8 +14,8 @@ from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.network import get_network_interfaces
-from app.services.traffic import compare_network_snapshots
 from app.services.security_assessment import assess_network_events
+from app.services.traffic import compare_network_snapshots
 
 router = APIRouter(prefix="/api/v1/network", tags=["Network"])
 

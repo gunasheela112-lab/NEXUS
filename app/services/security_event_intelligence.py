@@ -100,6 +100,15 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
                 ).total_seconds(),
                 2,
             ),
+            "confidence": "moderate" if len(matching_window) >= 10 else "low",
+            "confidence_basis": (
+                "Repeated records in one time window; source log completeness and "
+                "authentication outcome are not independently verified."
+            ),
+            "benign_explanations": [
+                "Mistyped credentials or a user repeatedly retrying.",
+                "Approved identity-provider, health-check, or monitoring activity.",
+            ],
             "evidence": [
                 f"{len(matching_window)} authentication-failure records were supplied "
                 f"for source {source} and target {target or 'unspecified'}."
@@ -136,6 +145,15 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
                         (window[-1]["timestamp"] - window[0]["timestamp"]).total_seconds(),
                         2,
                     ),
+                    "confidence": "moderate",
+                    "confidence_basis": (
+                        "Distinct destination ports were observed in one bounded window; "
+                        "connection outcomes and operator intent are unknown."
+                    ),
+                    "benign_explanations": [
+                        "Approved vulnerability assessment or inventory scanning.",
+                        "Service discovery or administrative troubleshooting.",
+                    ],
                     "evidence": [
                         f"Source {source} has attempts to {len(ports)} distinct ports "
                         f"on {target} within a 60-second window."
@@ -167,6 +185,15 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
                     ).total_seconds(),
                     2,
                 ),
+                "confidence": "moderate",
+                "confidence_basis": (
+                    "Multiple targets were observed in one bounded window; asset ownership "
+                    "and approved monitoring scope are not available."
+                ),
+                "benign_explanations": [
+                    "Approved network inventory or monitoring.",
+                    "A management system checking multiple known endpoints.",
+                ],
                 "evidence": [
                     f"Source {source} has attempts to {len(targets)} distinct targets "
                     "within a 60-second window."
@@ -196,6 +223,15 @@ def analyse_security_events(events: list[dict[str, Any]]) -> dict[str, object]:
                     (window[-1]["timestamp"] - window[0]["timestamp"]).total_seconds(),
                     2,
                 ),
+                "confidence": "low",
+                "confidence_basis": (
+                    "Repeated attempts to one destination can arise from normal client "
+                    "retries; no successful connection or service state is verified."
+                ),
+                "benign_explanations": [
+                    "Client retry behaviour after a timeout or temporary outage.",
+                    "Approved availability monitoring or application reconnect logic.",
+                ],
                 "evidence": [
                     f"{len(window)} connection attempts from {source} to {target}:{port} "
                     "were recorded within a 60-second window."

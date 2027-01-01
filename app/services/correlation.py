@@ -111,7 +111,23 @@ def build_correlation_analysis(
         get_network_snapshots(limit=2, db_path=db_path) if snapshot_table else []
     )
     network_events = detect_network_events(snapshots)
-    discovery_events = get_discovery_events(db_path)
+    if path.exists():
+        with sqlite3.connect(path) as connection:
+            discovery_table = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovery_scans'"
+            ).fetchone()
+    else:
+        discovery_table = None
+    discovery_events = (
+        get_discovery_events(db_path)
+        if discovery_table
+        else {
+            "available": False,
+            "message": "No discovery scans are recorded.",
+            "events": [],
+            "count": 0,
+        }
+    )
     alert_history = get_alert_history(db_path=db_path)
 
     for event in network_events.get("events", []):

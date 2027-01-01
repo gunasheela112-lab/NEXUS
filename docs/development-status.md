@@ -379,3 +379,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added synthetic tests for persistent latency elevation, repeated failures, normal observations, missing history, and invalid parameters.
 - Severity is a deterministic triage label, not a root-cause or attack assessment. TCP connection measurements are not equivalent to end-to-end packet loss or ICMP latency.
 - No automatic remediation, active probing beyond existing health checks, external data sharing, or configuration changes are performed by this analysis.
+
+## Evidence-based network root-cause hypotheses
+
+- Added `app/services/root_cause.py` to generate explainable hypotheses from saved health history and the existing network degradation analysis.
+- Distinguishes patterns affecting all monitored targets from patterns affecting only a subset, producing cautious shared-path, target/path-specific, and latency-related hypotheses.
+- Every hypothesis includes a qualitative evidence-coverage label, supporting observations, explanation, and recommended manual checks.
+- Added `GET /api/v1/network/health/root-cause` with bounded history and persistence parameters.
+- Added a dashboard panel that displays hypotheses, evidence, confidence labels, and recommended checks.
+- Added synthetic tests for shared failures, target-specific failures, normal history, and missing history.
+- The engine does not infer gateway, DNS, routing, packet-loss, or device evidence from endpoint results. It does not confirm a root cause or attack and does not execute diagnostic actions.

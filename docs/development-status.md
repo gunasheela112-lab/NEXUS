@@ -41,3 +41,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - History records IP addresses and selected open TCP ports only; it does not store packet payloads or claim a confirmed physical-device identity.
 - A host marked "not seen" may be offline, filtered, or no longer responding on the selected ports. It is not proof that the device has been removed.
 
+
+
+## Correlated network and LAN discovery events
+
+- Added `GET /api/v1/network/events/combined` to combine local interface changes with authorised LAN discovery changes.
+- Discovery comparisons use only the two latest scans of the same subnet; comparisons across different subnets are withheld.
+- Signals include newly observed IPs, IPs that did not respond in the latest scan, and changes in TCP ports accepting connections.
+- The dashboard's event panel now displays both event sources.
+- A missing response is an observation, not proof of device removal or malicious activity. No automated blocking or configuration changes are performed.

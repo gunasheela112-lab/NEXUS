@@ -5,7 +5,14 @@ from app.services.health_history import record_health_check
 
 
 def _record(database, reachable=True, latency=20.0):
-    checks = [{"name": "Gateway", "host": "192.168.1.1", "reachable": reachable, "latency_ms": latency}]
+    checks = [
+        {
+            "name": "Gateway",
+            "host": "192.168.1.1",
+            "reachable": reachable,
+            "latency_ms": latency,
+        }
+    ]
     record_health_check(checks, database)
     return checks
 

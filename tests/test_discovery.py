@@ -1,7 +1,5 @@
 """Tests for bounded, authorised private network discovery."""
 
-import socket
-
 import pytest
 
 from app.services import discovery
@@ -41,7 +39,7 @@ def test_discovers_only_hosts_accepting_selected_tcp_ports(monkeypatch) -> None:
     def fake_connection(address, timeout):
         host, port = address
         if host == "192.168.1.1" and port == 80:
-            return object()
+            return
         raise OSError("connection refused")
 
     class FakeConnection:

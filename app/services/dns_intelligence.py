@@ -188,7 +188,7 @@ def analyse_dns_intelligence(
     nxdomain_events: dict[str, list[datetime]] = {}
     resolver_errors: dict[str, list[datetime]] = {}
     for event in history["events"]:
-        timestamp = _timestamp(event["queried_at"])
+        timestamp = datetime.fromisoformat(_timestamp(event["queried_at"]))
         domain_events.setdefault(event["query_name"], []).append(timestamp)
         if event["response_code"] == "NXDOMAIN":
             nxdomain_events.setdefault(event["query_name"], []).append(timestamp)
@@ -236,7 +236,8 @@ def analyse_dns_intelligence(
                 "review_required": True,
                 "attack_confirmed": False,
                 "evidence": [
-                    f"{count} NXDOMAIN responses for {name} were recorded within a 60-second window."
+                    f"{count} NXDOMAIN responses for {name} were recorded "
+                    "within a 60-second window."
                 ],
             })
 

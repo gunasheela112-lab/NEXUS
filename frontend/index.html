@@ -60,6 +60,7 @@
   <section class="panel history"><div class="panel-head"><h3>Security intelligence assessment</h3><span class="muted" id="security-assessment-status">Waiting for comparable LAN scans</span></div><p class="muted">Evidence-based review of observed changes. Findings are not proof of an attack.</p><div id="security-assessment"><div class="empty">Complete two authorised scans of the same private subnet to assess changes.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Service Exposure Change Intelligence</h3><span class="muted" id="exposure-status">Waiting for comparable scans</span></div><p class="muted">Highlights newly responding selected TCP ports associated with common remote-access and file-sharing services.</p><div id="exposure-results"><div class="empty">Complete two authorised scans of the same subnet to compare service exposure.</div></div><p class="muted" id="exposure-limitations"></p></section>
   <section class="panel history"><div class="panel-head"><h3>Passive Security Event Intelligence</h3><span class="muted" id="security-event-status">Ready for structured event records</span></div><p class="muted">Paste a JSON array of authorised audit events. Supported types: authentication_failure and connection_attempt. Analysis is temporary and does not retain submitted records.</p><textarea id="security-event-input" rows="7" style="width:100%;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 monospace" placeholder='[{"event_type":"authentication_failure","source_ip":"192.168.1.10","target_ip":"192.168.1.20","timestamp":"2027-01-01T10:00:00Z"}]'></textarea><div class="actions"><button class="primary" id="analyse-security-events">Analyse supplied events</button></div><div id="security-event-results"><div class="empty">No security event batch has been analysed.</div></div><p class="muted" id="security-event-limitations"></p></section>
+  <section class="panel history"><div class="panel-head"><h3>External Threat Intelligence</h3><span class="muted" id="threat-status">Local indicator store</span></div><p class="muted">Import trusted IP and domain indicators as JSON. IP indicators can be matched locally against IP addresses in supplied security event records. No local data is sent to external feeds.</p><textarea id="threat-indicator-input" rows="6" style="width:100%;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 monospace" placeholder='[{"indicator_type":"ip","indicator_value":"203.0.113.10","source":"Example Feed","confidence":80,"tags":["test"]}]'></textarea><div class="actions"><button class="primary" id="import-threat-indicators">Import indicators</button><button id="refresh-threat-intelligence">Refresh indicators</button></div><div id="threat-indicator-results"><div class="empty">No indicators loaded yet.</div></div><div id="threat-match-results"><div class="empty">Analyse security events to match imported IP indicators.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic since previous snapshot</h3><span class="muted" id="traffic-period">No comparison yet</span></div><div id="traffic"><div class="empty">Save at least two snapshots to compare traffic.</div></div></section>
   <section class="panel history"><div class="panel-head"><h3>Advanced Traffic Intelligence</h3><span class="muted" id="traffic-intelligence-status">Waiting for two snapshots</span></div><div id="traffic-intelligence"><div class="empty">Save two snapshots at different times to calculate throughput and interface indicators.</div></div><p class="muted" id="traffic-intelligence-limitations"></p></section>
   <section class="panel history"><div class="panel-head"><h3>Traffic Behaviour Intelligence</h3><span class="muted" id="traffic-behaviour-status">Building per-interface baseline</span></div><p class="muted">Compares the latest traffic interval with earlier recorded rates. Requires at least three earlier samples per direction by default.</p><div id="traffic-behaviour-results"><div class="empty">Save several snapshots over time to establish a traffic behaviour baseline.</div></div><p class="muted" id="traffic-behaviour-limitations"></p></section>
@@ -187,6 +188,27 @@ function renderTopology(data){
       const result=await response.json();
       $('case-activity-'+caseId).textContent=response.ok?(result.activities.map(item=>item.created_at+' · '+item.activity_type.replaceAll('_',' ')+': '+item.detail).join(' | ')||'No activity recorded yet.'):result.detail||'Could not load activity.';
     }));
+    const refreshThreatIndicators=async()=>{
+      const response=await fetch('/api/v1/network/security/threat-intelligence');
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.detail||'Could not load indicators.');
+      $('threat-indicator-results').innerHTML=data.indicators.length?data.indicators.map(item=>'<div class="traffic-row"><strong>'+safe(item.indicator_type.toUpperCase())+' · '+safe(item.indicator_value)+'</strong><div class="muted">Source: '+safe(item.source)+' · Confidence: '+item.confidence+'% · '+safe(item.tags.join(', '))+'</div></div>').join(''):'<div class="empty">No active imported indicators.</div>';
+      $('threat-status').textContent=data.count+' active indicator(s)';
+    };
+    $('import-threat-indicators').addEventListener('click',async()=>{
+      const button=$('import-threat-indicators');button.disabled=true;
+      try{
+        const indicators=JSON.parse($('threat-indicator-input').value);
+        if(!Array.isArray(indicators))throw new Error('Enter a JSON array of indicators.');
+        const response=await fetch('/api/v1/network/security/threat-intelligence/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({indicators})});
+        const data=await response.json();if(!response.ok)throw new Error(data.detail||'Import failed.');
+        $('threat-status').textContent=data.imported_count+' indicator(s) imported';
+        await refreshThreatIndicators();
+      }catch(error){$('threat-status').textContent='Import error: '+error.message;}
+      finally{button.disabled=false;}
+    });
+    $('refresh-threat-intelligence').addEventListener('click',()=>refreshThreatIndicators().catch(error=>{$('threat-status').textContent=error.message;}));
+    refreshThreatIndicators().catch(error=>{$('threat-status').textContent='Unavailable: '+error.message;});
     $('analyse-security-events').addEventListener('click',async()=>{
       const button=$('analyse-security-events');
       const output=$('security-event-results');
@@ -200,6 +222,10 @@ function renderTopology(data){
         if(!response.ok)throw new Error(result.detail||'Security event analysis failed.');
         $('security-event-status').textContent=result.events_analysed+' event(s) analysed · '+result.finding_count+' indicator(s)';
         output.innerHTML=result.findings.length?result.findings.map(item=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(item.signal.replaceAll('_',' '))+'</strong><span class="pill">'+safe(item.priority)+' priority</span></div><div class="muted">Source: '+safe(item.source_ip)+' · Target: '+safe(item.target_ip||'Multiple targets')+' · Records: '+item.event_count+'</div><div class="muted">'+item.evidence.map(safe).join(' ')+'</div><div class="muted">'+safe(item.recommended_review)+'</div></div>').join(''):'<div class="empty">No configured event patterns crossed their review thresholds.</div>';
+        const matchResponse=await fetch('/api/v1/network/security/threat-intelligence/match-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events})});
+        const threatMatches=await matchResponse.json();
+        if(!matchResponse.ok)throw new Error(threatMatches.detail||'Threat matching failed.');
+        $('threat-match-results').innerHTML=threatMatches.matches.length?threatMatches.matches.map(item=>'<div class="traffic-row"><strong>'+safe(item.matched_ip)+'</strong><span class="pill">Threat indicator match · review required</span><div class="muted">Event '+item.event_index+' · '+safe(item.matched_field)+' · Feed: '+safe(item.indicator_source)+' · Confidence: '+item.confidence+'%</div></div>').join(''):'<div class="empty">No imported IP indicators matched the supplied event records.</div>';
         $('security-event-limitations').textContent=(result.limitations||[]).join(' ');
       }catch(error){
         $('security-event-status').textContent='Input or analysis error';

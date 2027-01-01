@@ -39,6 +39,9 @@ def build_network_behaviour_intelligence(
             "entity": source or "unspecified source",
             "related_entity": item.get("target_ip"),
             "priority": "expected_activity" if expected else item["priority"],
+            "confidence": item.get("confidence", "low"),
+            "confidence_basis": item.get("confidence_basis", ""),
+            "benign_explanations": item.get("benign_explanations", []),
             "suppressed_from_priority": expected,
             "evidence": item.get("evidence", []),
             "context": (

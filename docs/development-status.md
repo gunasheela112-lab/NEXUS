@@ -307,3 +307,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Tests cover positive patterns, events spread outside the window, and validation boundaries. All test fixtures use documentation-only IP ranges.
 - These patterns can be produced by approved scanners, monitoring tools, service retries, NAT, and shared proxies. They are review indicators, not proof of scanning intent, brute force, compromise, or attack.
 - Submitted event batches are analysed in memory; no raw logs or packet payloads are retained and no account, host, or network setting is changed.
+
+## Unified network behaviour intelligence
+
+- Added `app/services/network_behaviour.py` to combine supplied structured security events, locally stored DNS findings, DNS-to-event exact-IP correlations, and historical network anomalies.
+- Added `POST /api/v1/network/security/behaviour-intelligence` and a dashboard workflow using the existing structured security-event input.
+- The endpoint returns evidence by source, entity, priority, and correlation; DNS records are not attributed to client devices because the stored schema does not include a client address.
+- Optional trusted-source annotations are applied only to findings from the submitted event batch. They are explicitly labelled as expected activity, not deleted or hidden; stored DNS and historical anomaly findings are never suppressed.
+- Trusted-source annotations are operator-provided context, not identity verification. They do not prove that a scanner or monitoring system is authorised.
+- DNS/event links require an exact IP match and the existing five-minute temporal rule. Shared addresses, NAT, proxies, CDNs, and address reuse remain ambiguous.
+- Submitted event batches are analysed in memory. The feature does not persist them, collect packet payloads, contact external services, or perform blocking or configuration changes.
+- All tests use synthetic documentation-only IP addresses. No attack or common cause is inferred from coincident signals.

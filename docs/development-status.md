@@ -328,3 +328,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Unified network behaviour findings carry these annotations through to the dashboard so analysts can review evidence and benign alternatives together.
 - Confidence describes the strength of the observed pattern only; it is not an attack probability, identity verification, or proof of compromise. No finding is silently removed, and trusted-source annotations remain explicit context.
 - Added synthetic tests for confidence metadata and benign explanations. Submitted event batches remain in-memory only; no packet payloads or personal data are added.
+
+## Gateway, DHCP, and ARP integrity intelligence
+
+- Added a passive analysis service for operator-supplied gateway, DHCP offer, and ARP binding observations.
+- Detects multiple MAC addresses associated with one IP in the supplied batch as a possible ARP inconsistency.
+- Identifies DHCP servers absent from an operator-provided trusted-server list as unrecognised, not automatically rogue.
+- Compares supplied gateway observations with an operator-provided expected gateway and flags additional or differing gateway addresses for review.
+- Added a bounded API endpoint: POST /api/v1/network/security/network-integrity.
+- Added synthetic tests for conflicts, matching observations, unexpected DHCP servers, extra gateway observations, and invalid input.
+- No packet capture, active network probing, automatic trust decisions, or configuration changes are performed by this feature. Findings do not prove spoofing or malicious intent.

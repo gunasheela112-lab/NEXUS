@@ -1,5 +1,6 @@
 """Cross-layer correlation of independently observed NEXUS evidence."""
 
+# ruff: noqa: I001
 import ipaddress
 from pathlib import Path
 from typing import Any

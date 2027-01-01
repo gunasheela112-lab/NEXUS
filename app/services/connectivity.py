@@ -1,7 +1,7 @@
 """Bounded, read-only TCP connectivity checks."""
 
-from time import perf_counter
 from socket import create_connection
+from time import perf_counter
 
 
 TARGETS = (

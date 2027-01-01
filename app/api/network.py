@@ -46,6 +46,7 @@ from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
 from app.services.security_event_intelligence import analyse_security_events
+from app.services.security_dns_correlation import correlate_security_events_with_dns
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
 from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
@@ -405,6 +406,17 @@ def analyse_supplied_security_events(
     """Analyse supplied security events without probing or retaining them."""
     try:
         return analyse_security_events(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/security/event-correlation")
+def correlate_supplied_security_events(
+    request: SecurityEventAnalysisRequest,
+) -> dict[str, object]:
+    """Correlate supplied security events with recent DNS metadata without retaining them."""
+    try:
+        return correlate_security_events_with_dns(request.events)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

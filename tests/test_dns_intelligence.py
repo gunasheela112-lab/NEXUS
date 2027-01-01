@@ -122,3 +122,64 @@ def test_resolver_error_burst_is_reported(tmp_path):
     assert finding["event_count"] == 5
     assert finding["attack_confirmed"] is False
 
+def test_long_high_entropy_dns_label_is_flagged_for_review(tmp_path):
+    db = tmp_path / "nexus.db"
+    label = "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0"
+    record_dns_query_events([dns_event(f"{label}.example.test")], db)
+    result = analyse_dns_intelligence(db)
+    finding = next(
+        item for item in result["findings"]
+        if item["signal"] == "long_high_entropy_dns_label"
+    )
+    assert finding["label_length"] == len(label)
+    assert finding["priority"] == "review"
+    assert finding["attack_confirmed"] is False
+
+
+def test_long_low_entropy_dns_label_is_not_flagged(tmp_path):
+    db = tmp_path / "nexus.db"
+    label = "a" * 48
+    record_dns_query_events([dns_event(f"{label}.example.test")], db)
+    result = analyse_dns_intelligence(db)
+    assert not any(
+        item["signal"] == "long_high_entropy_dns_label"
+        for item in result["findings"]
+    )
+
+
+def test_txt_query_burst_is_flagged_within_sixty_seconds(tmp_path):
+    db = tmp_path / "nexus.db"
+    events = [
+        {
+            **dns_event("records.example.test", "NOERROR", second),
+            "query_type": "TXT",
+        }
+        for second in range(10)
+    ]
+    record_dns_query_events(events, db)
+    result = analyse_dns_intelligence(db)
+    finding = next(
+        item for item in result["findings"]
+        if item["signal"] == "dns_txt_query_burst"
+    )
+    assert finding["event_count"] == 10
+    assert finding["priority"] == "review"
+    assert finding["attack_confirmed"] is False
+
+
+def test_txt_queries_spread_over_time_do_not_form_a_burst(tmp_path):
+    db = tmp_path / "nexus.db"
+    events = [
+        {
+            **dns_event("records.example.test", "NOERROR", 0),
+            "query_type": "TXT",
+            "queried_at": f"2027-01-01T00:{minute:02d}:00Z",
+        }
+        for minute in range(10)
+    ]
+    record_dns_query_events(events, db)
+    result = analyse_dns_intelligence(db)
+    assert not any(
+        item["signal"] == "dns_txt_query_burst"
+        for item in result["findings"]
+    )

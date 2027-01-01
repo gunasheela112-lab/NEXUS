@@ -2,7 +2,6 @@
 
 # ruff: noqa: E501
 
-import socket
 import struct
 from types import SimpleNamespace
 

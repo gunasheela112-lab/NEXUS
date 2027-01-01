@@ -2,11 +2,13 @@
 
 import ipaddress
 import platform
+import re
 import secrets
 import socket
 import struct
 import subprocess
-import re
+
+# ruff: noqa: E501
 
 from app.services.network_context import get_network_context
 

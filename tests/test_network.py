@@ -174,3 +174,36 @@ def test_security_assessment_endpoint_returns_guidance(monkeypatch) -> None:
     assert response.status_code == 200
     assert response.json()["assessment"]["attack_confirmed"] is False
     assert response.json()["assessment"]["findings"][0]["risk_level"] == "review"
+
+def test_service_profiles_endpoint_returns_latest_scan_profiles(monkeypatch) -> None:
+    expected = {
+        "available": True,
+        "scan_id": 4,
+        "subnet": "192.168.1.0/24",
+        "profiles": [
+            {
+                "ip_address": "192.168.1.10",
+                "observed_ports": [443],
+                "possible_services": [
+                    {
+                        "port": 443,
+                        "protocol": "TCP",
+                        "possible_service": "HTTPS",
+                        "category": "web",
+                        "review_level": "informational",
+                        "confidence": "low",
+                    }
+                ],
+                "unclassified_ports": [],
+                "classification_scope": "TCP port-based heuristic only",
+            }
+        ],
+        "count": 1,
+        "limitations": [],
+    }
+    monkeypatch.setattr(network, "get_latest_service_profiles", lambda: expected)
+
+    response = client.get("/api/v1/network/security/service-profiles")
+
+    assert response.status_code == 200
+    assert response.json() == expected

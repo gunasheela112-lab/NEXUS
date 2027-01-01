@@ -29,6 +29,7 @@ from app.services.investigation_cases import (
     update_investigation_case_status,
 )
 from app.services.investigation_report import build_investigation_report
+from app.services.incident_intelligence import build_incident_intelligence
 from app.services.network import get_network_interfaces
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
@@ -310,6 +311,14 @@ def get_network_service_profiles() -> dict[str, object]:
 def compare_network_traffic() -> dict[str, object]:
     """Compare traffic counters between the two most recent snapshots."""
     return compare_network_snapshots(get_network_snapshots(limit=2))
+
+
+@router.get("/security/incidents")
+def get_network_incident_intelligence(
+    limit: int = Query(default=100, ge=1, le=200),
+) -> dict[str, object]:
+    """Return a unified, read-only timeline of persisted and current evidence."""
+    return build_incident_intelligence(limit=limit)
 
 
 @router.get("/security/investigation-report")

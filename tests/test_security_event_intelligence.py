@@ -1,5 +1,7 @@
 """Tests for passive security event analysis."""
 
+# ruff: noqa: E501
+
 import pytest
 
 from app.services.security_event_intelligence import analyse_security_events

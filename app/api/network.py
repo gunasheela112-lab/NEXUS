@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 from app.services.connectivity import get_connectivity_checks
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots, save_network_snapshot
+from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.network import get_network_interfaces
 from app.services.traffic import compare_network_snapshots
 
@@ -37,6 +38,19 @@ def list_network_inventory() -> dict[str, object]:
         for interface in interfaces
     ]
     return {"devices": devices, "count": len(devices)}
+
+
+@router.post("/inventory/scan")
+def record_network_inventory() -> dict[str, object]:
+    """Record a read-only observation of currently visible local interfaces."""
+    interfaces = get_network_interfaces()
+    return record_inventory_observation(interfaces)
+
+
+@router.get("/inventory/history")
+def list_network_inventory_history() -> dict[str, object]:
+    """Return first-seen, last-seen, and latest-scan presence for interfaces."""
+    return get_inventory_history()
 
 
 @router.get("/connectivity")

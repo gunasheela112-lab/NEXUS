@@ -94,14 +94,14 @@ def analyse_network_integrity(
                 ),
             })
 
-    if gateway and observed_gateways and gateway not in observed_gateways:
+    if gateway and observed_gateways and observed_gateways != {gateway}:
         findings.append({
             "signal": "unexpected_gateway_observation",
             "entity": gateway,
             "priority": "review",
             "evidence": [
-                "The expected gateway was not present among the supplied gateway observations.",
-                f"{len(observed_gateways)} different gateway address(es) were observed.",
+                "The supplied gateway observations did not contain only the expected gateway.",
+                f"{len(observed_gateways)} distinct gateway address(es) were observed.",
             ],
             "observed_gateways": sorted(observed_gateways),
             "interpretation": (

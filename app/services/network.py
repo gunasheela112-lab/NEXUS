@@ -5,10 +5,16 @@ import socket
 import psutil
 
 
+def _hardware_address_family() -> int | None:
+    """Return the platform's link-layer address family when available."""
+    return getattr(psutil, "AF_LINK", getattr(socket, "AF_PACKET", None))
+
+
 def get_network_interfaces() -> list[dict[str, object]]:
-    """Return local interface status, addresses, and traffic counters."""
+    """Return local interface status, addresses, hardware address, and counters."""
     interface_stats = psutil.net_if_stats()
     interface_counters = psutil.net_io_counters(pernic=True)
+    hardware_family = _hardware_address_family()
     interfaces: list[dict[str, object]] = []
 
     for name, addresses in psutil.net_if_addrs().items():
@@ -22,12 +28,21 @@ def get_network_interfaces() -> list[dict[str, object]]:
             for address in addresses
             if address.family in (socket.AF_INET, socket.AF_INET6)
         ]
+        mac_address = next(
+            (
+                address.address
+                for address in addresses
+                if hardware_family is not None and address.family == hardware_family
+            ),
+            None,
+        )
         stats = interface_stats.get(name)
         counters = interface_counters.get(name)
 
         interfaces.append(
             {
                 "name": name,
+                "mac_address": mac_address,
                 "is_up": stats.isup if stats else False,
                 "speed_mbps": stats.speed if stats else 0,
                 "mtu": stats.mtu if stats else 0,

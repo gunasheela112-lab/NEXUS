@@ -30,7 +30,7 @@ def test_check_tcp_target_reports_unreachable(monkeypatch) -> None:
     def fail_connection(*_args, **_kwargs):
         raise OSError("connection refused")
 
-    monkeypatch.setattr(connectivity.socket, "create_connection", fail_connection)
+    monkeypatch.setattr(connectivity, "create_connection", fail_connection)
 
     result = connectivity.check_tcp_target("192.0.2.1", 443)
 

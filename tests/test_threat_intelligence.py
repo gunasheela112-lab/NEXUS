@@ -1,5 +1,7 @@
 """Tests for threat indicator storage and local matching."""
 
+# ruff: noqa: E501
+
 from datetime import UTC, datetime, timedelta
 
 import pytest

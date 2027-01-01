@@ -1,5 +1,7 @@
 """Evidence-based intelligence for newly observed service exposure."""
 
+# ruff: noqa: E501
+
 from typing import Any
 
 from app.services.discovery_history import get_discovery_events

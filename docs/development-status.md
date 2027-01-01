@@ -318,3 +318,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - DNS/event links require an exact IP match and the existing five-minute temporal rule. Shared addresses, NAT, proxies, CDNs, and address reuse remain ambiguous.
 - Submitted event batches are analysed in memory. The feature does not persist them, collect packet payloads, contact external services, or perform blocking or configuration changes.
 - All tests use synthetic documentation-only IP addresses. No attack or common cause is inferred from coincident signals.
+
+## False-positive reduction and detection confidence
+
+- Security-event pattern findings now include a qualitative confidence label, an explanation of the evidence basis, and plausible benign explanations.
+- Repeated authentication-failure patterns are labelled low confidence by default and moderate only at a higher observed count; the source log completeness and authentication outcome remain unverified.
+- Port-diversity and broad-target patterns are labelled moderate confidence because the event shape is observed but operator intent and approved scope are unknown.
+- Repeated connection-attempt bursts are labelled low confidence because ordinary client retries and monitoring can produce the same pattern.
+- Unified network behaviour findings carry these annotations through to the dashboard so analysts can review evidence and benign alternatives together.
+- Confidence describes the strength of the observed pattern only; it is not an attack probability, identity verification, or proof of compromise. No finding is silently removed, and trusted-source annotations remain explicit context.
+- Added synthetic tests for confidence metadata and benign explanations. Submitted event batches remain in-memory only; no packet payloads or personal data are added.

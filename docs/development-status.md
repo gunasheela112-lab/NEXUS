@@ -295,3 +295,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Dashboard DNS findings now display the signal, priority, observed domain, event count or label length, and evidence.
 - These heuristics can also match legitimate software, verification records, and automated services. They do not confirm DNS tunnelling, malware, exfiltration, or compromise.
 - Analysis uses only DNS metadata explicitly imported by an operator. No packet payloads are captured, no external reputation request is made, and no automatic response is performed.
+
+## Network attack-pattern intelligence
+
+- Extended `app/services/security_event_intelligence.py` with bounded rolling-window analysis of supplied structured events.
+- Port-diversity signal: at least eight distinct destination ports for one target within 60 seconds.
+- Target-diversity signal: at least eight distinct targets from one source within 60 seconds.
+- Connection-burst signal: at least ten attempts from one source to the same target and destination port within 60 seconds.
+- Repeated authentication failures are now evaluated using the densest 60-second window rather than the full batch.
+- Findings include the observed window and supporting counts. The dashboard displays this evidence.
+- Tests cover positive patterns, events spread outside the window, and validation boundaries. All test fixtures use documentation-only IP ranges.
+- These patterns can be produced by approved scanners, monitoring tools, service retries, NAT, and shared proxies. They are review indicators, not proof of scanning intent, brute force, compromise, or attack.
+- Submitted event batches are analysed in memory; no raw logs or packet payloads are retained and no account, host, or network setting is changed.

@@ -108,10 +108,15 @@ def build_incident_intelligence(
         "timeline": timeline,
         "source_counts": source_counts,
         "limitations": [
-            "Current anomaly and risk entries are snapshots generated when this endpoint is requested, not historical detections.",
-            "Historical entries use their source timestamps; timestamps from different subsystems may represent different observation windows.",
-            "Events are grouped by exact displayed entity only; shared timing or identifiers do not prove a common cause.",
-            "This view does not confirm attacks, vulnerabilities, root causes, or successful remediation.",
-            "The timeline is read-only and does not execute diagnostics or change network settings.",
+            "Current anomaly and risk entries are snapshots generated when this endpoint "
+            "is requested, not historical detections.",
+            "Historical entries use their source timestamps; timestamps from different "
+            "subsystems may represent different observation windows.",
+            "Events are grouped by exact displayed entity only; shared timing or "
+            "identifiers do not prove a common cause.",
+            "This view does not confirm attacks, vulnerabilities, root causes, or "
+            "successful remediation.",
+            "The timeline is read-only and does not execute diagnostics or change "
+            "network settings.",
         ],
     }

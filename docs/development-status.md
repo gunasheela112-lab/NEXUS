@@ -149,3 +149,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The analysis is deterministic and uses existing recorded history; it does not train a predictive model or continuously inspect traffic.
 - Two latest discovery scans must cover the same subnet for discovery comparisons. Health deviations require sufficient earlier samples.
 - An anomaly is an unusual recorded observation, not proof of malicious activity, an unauthorised device, a vulnerability, or an attack. NEXUS remains read-only and does not collect packet payloads or change network settings.
+
+## Threat intelligence and risk prioritisation
+
+- Added `app/services/risk.py` to assign deterministic, explainable review scores to entities with recorded behavioural anomalies.
+- New host observations add a small informational weight; newly responding TCP ports receive bounded weights based on common service exposure; health baseline deviations add a separate signal.
+- Correlated independent observations add a limited prioritisation weight. Scores are capped at 100 and grouped into low, moderate, and high review priorities.
+- Added `GET /api/v1/network/risk/priorities` and a dashboard panel showing score, category, evidence, scoring explanation, and recommended human review.
+- This is local evidence prioritisation, not an external threat-intelligence feed, attack probability, CVSS score, vulnerability scanner, or proof of compromise. A TCP response does not verify service version or exploitability.
+- NEXUS remains read-only: it does not collect packet payloads, block hosts, or modify network configuration.

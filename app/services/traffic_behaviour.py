@@ -1,5 +1,7 @@
 """Historical traffic behaviour baselines and explainable deviation signals."""
 
+# ruff: noqa: E501
+
 from collections import defaultdict
 from statistics import median
 from typing import Any

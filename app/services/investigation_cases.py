@@ -5,7 +5,6 @@ import os
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 
 def _database_path(db_path: str | Path | None = None) -> Path:

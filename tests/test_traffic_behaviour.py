@@ -69,19 +69,18 @@ def test_baseline_excludes_latest_interval():
 
 def test_detects_directional_traffic_imbalance_with_sufficient_volume():
     snapshots = [
-        snap(6, 50, 2_000_000_000, 100_000_000),
-        snap(5, 40, 1_990_000_000, 90_000_000),
-        snap(4, 30, 1_980_000_000, 80_000_000),
-        snap(3, 20, 1_970_000_000, 70_000_000),
-        snap(2, 10, 1_960_000_000, 60_000_000),
-        snap(1, 0, 1_950_000_000, 50_000_000),
+        snap(6, 50, 2_400_000_000, 105_000_000),
+        snap(5, 40, 2_300_000_000, 104_000_000),
+        snap(4, 30, 2_200_000_000, 103_000_000),
+        snap(3, 20, 2_100_000_000, 102_000_000),
+        snap(2, 10, 2_000_000_000, 101_000_000),
+        snap(1, 0, 1_900_000_000, 100_000_000),
     ]
     result = analyse_traffic_behaviour(snapshots, minimum_samples=3)
     imbalance = result["interfaces"][0]["directional_imbalance"]
     assert imbalance["detected"] is True
     assert imbalance["dominant_direction"] == "sent"
     assert "directional_traffic_imbalance" in result["interfaces"][0]["deviations"]
-
 
 def test_small_traffic_volume_does_not_trigger_imbalance():
     snapshots = [

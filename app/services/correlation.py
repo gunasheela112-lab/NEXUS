@@ -64,18 +64,25 @@ def correlate_evidence(evidence: list[dict[str, Any]]) -> dict[str, object]:
             }
         )
 
+    accepted_evidence_count = sum(len(items) for items in grouped.values())
     return {
-        "available": bool(evidence),
+        "available": bool(grouped),
         "correlations": correlations,
         "count": len(correlations),
-        "evidence_count": len(evidence),
-        "uncorrelated_count": len(evidence) - correlated_evidence,
+        "evidence_count": accepted_evidence_count,
+        "uncorrelated_count": accepted_evidence_count - correlated_evidence,
         "attack_confirmed": False,
-        "method": "Canonical IP matching or exact case-insensitive identifier matching across distinct sources.",
+        "method": (
+            "Canonical IP matching or exact case-insensitive identifier matching "
+            "across distinct sources."
+        ),
         "limitations": [
             "Matching identifiers do not prove that observations share a cause.",
             "Different labels for the same physical device are not automatically merged.",
-            "Only currently active alerts and the latest available event observations are included.",
+            (
+                "Only currently active alerts and the latest available event "
+                "observations are included."
+            ),
             "A missing correlation does not mean the network is safe.",
         ],
     }

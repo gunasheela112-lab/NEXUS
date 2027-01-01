@@ -1,5 +1,7 @@
 """Tests for bounded gateway and DNS health checks."""
 
+# ruff: noqa: E501
+
 import socket
 import struct
 from types import SimpleNamespace
@@ -58,7 +60,7 @@ def test_dns_timeout(monkeypatch):
         def sendto(self, payload, destination):
             pass
         def recvfrom(self, size):
-            raise socket.timeout("timed out")
+            raise TimeoutError("timed out")
     monkeypatch.setattr(network_health.socket, "socket", lambda *args: FakeSocket())
     assert network_health.check_dns_server("8.8.8.8")["resolves"] is False
 

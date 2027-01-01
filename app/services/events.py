@@ -83,7 +83,10 @@ def detect_network_events(
                     "severity": "info",
                     "interface": name,
                     "counter": counter,
-                    "message": f"{counter} counter reset on {name}; no negative traffic delta was assumed.",
+                    "message": (
+                        f"{counter} counter reset on {name}; "
+                        "no negative traffic delta was assumed."
+                    ),
                 })
 
     return {

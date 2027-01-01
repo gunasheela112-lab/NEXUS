@@ -1,5 +1,7 @@
 """Bounded, read-only TCP connectivity checks."""
 
+# ruff: noqa: I001
+
 from socket import create_connection
 from time import perf_counter
 

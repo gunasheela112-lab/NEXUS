@@ -16,6 +16,7 @@ from app.services.dns_intelligence import (
     get_dns_query_history,
     record_dns_query_events,
 )
+from app.services.device_intelligence import build_device_intelligence
 from app.services.diagnostics import (
     build_diagnostic_recommendations,
     get_diagnostic_history,
@@ -229,6 +230,12 @@ def record_network_inventory() -> dict[str, object]:
     """Record a read-only observation of currently visible local interfaces."""
     interfaces = get_network_interfaces()
     return record_inventory_observation(interfaces)
+
+
+@router.get("/inventory/device-intelligence")
+def get_inventory_device_intelligence() -> dict[str, object]:
+    """Return local device identity profiles and observed behaviour changes."""
+    return build_device_intelligence()
 
 
 @router.get("/inventory/history")

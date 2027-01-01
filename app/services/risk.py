@@ -1,5 +1,6 @@
 """Transparent local-evidence risk prioritisation for NEXUS."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +9,6 @@ from app.services.correlation import build_correlation_analysis
 from app.services.discovery_history import get_discovery_events
 from app.services.security_assessment import assess_network_events
 
-SENSITIVE_PORTS = {21, 23, 445, 3389, 5900}
 PORT_WEIGHTS = {21: 20, 23: 25, 445: 20, 3389: 25, 5900: 20, 22: 10, 8080: 5}
 
 

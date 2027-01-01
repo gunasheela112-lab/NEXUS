@@ -349,3 +349,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added GET /api/v1/network/inventory/device-intelligence and a dashboard panel.
 - Added synthetic tests for profile history, observed changes, MAC bit classification, missing databases, and interface-name fallback.
 - MAC randomisation, spoofing, virtual interfaces, and incomplete scan history can affect identity continuity. Observations do not establish a physical device or its owner.
+
+## Directional traffic imbalance intelligence
+
+- Extended `app/services/traffic_behaviour.py` to compare sent and received interface throughput in the latest measured interval.
+- Adds a review signal when the dominant direction is at least five times the opposite direction and reaches at least 1 Mbps.
+- Reports the ratio and dominant direction as explicit evidence; the existing historical baseline and latest-interval exclusion remain unchanged.
+- Added synthetic tests for a high-volume directional imbalance and for low-volume traffic that must not trigger the signal.
+- The dashboard displays the imbalance result alongside per-direction rates and historical deviations.
+- Asymmetric traffic is common in backups, streaming, downloads, uploads, and normal application workloads. This heuristic does not attribute traffic to a device or application and is not a data-exfiltration detector.
+- Analysis uses locally saved operating-system counters only; no packet payload capture, external lookup, or configuration changes.

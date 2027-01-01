@@ -1,5 +1,7 @@
 """Bounded read-only gateway and DNS health checks."""
 
+# ruff: noqa: E501
+
 import ipaddress
 import platform
 import re
@@ -7,8 +9,6 @@ import secrets
 import socket
 import struct
 import subprocess
-
-# ruff: noqa: E501
 
 from app.services.network_context import get_network_context
 

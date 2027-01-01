@@ -1,5 +1,7 @@
 """Trusted threat-indicator storage and matching against authorised LAN observations."""
 
+# ruff: noqa: E501
+
 import ipaddress
 import json
 import os
@@ -174,6 +176,16 @@ def match_threat_indicators(
         }
     with sqlite3.connect(path) as connection:
         connection.row_factory = sqlite3.Row
+        tables = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='discovery_scans'"
+        ).fetchone()
+        if tables is None:
+            return {
+                "available": False,
+                "message": "No authorised discovery history is available for matching.",
+                "matches": [],
+                "count": 0,
+            }
         scan = connection.execute(
             "SELECT id, timestamp, subnet FROM discovery_scans ORDER BY id DESC LIMIT 1"
         ).fetchone()

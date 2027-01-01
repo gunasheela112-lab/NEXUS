@@ -38,7 +38,7 @@ def test_counter_reset_is_reported_without_negative_delta() -> None:
     snapshots = [
         make_snapshot(2, [{"name": "Ethernet", "traffic": {
             "bytes_sent": 5, "bytes_received": 250,
-            "packets_sent": 3, "packets_received": 25,
+            "packets_sent": 12, "packets_received": 25,
         }}]),
         make_snapshot(1, [{"name": "Ethernet", "traffic": {
             "bytes_sent": 100, "bytes_received": 200,

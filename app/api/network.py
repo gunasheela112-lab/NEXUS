@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.services.alerts import evaluate_health_alerts, get_alert_history
 from app.services.connectivity import get_connectivity_checks
 from app.services.discovery import discover_private_network
 from app.services.discovery_history import (
@@ -119,12 +120,22 @@ def check_network_connectivity(record: bool = Query(default=True)) -> dict[str, 
     """Check TCP reachability and connection latency to known public endpoints."""
     checks = get_connectivity_checks()
     saved = record_health_check(checks) if record else None
+    alert_result = evaluate_health_alerts(checks) if record else None
     return {
         "checks": checks,
         "reachable_count": sum(check["reachable"] is True for check in checks),
         "total_count": len(checks),
         "history": saved,
+        "alerts": alert_result,
     }
+
+
+@router.get("/alerts")
+def list_network_alerts(
+    limit: int = Query(default=50, ge=1, le=200),
+) -> dict[str, object]:
+    """Return active alerts and recent trigger/recovery events."""
+    return get_alert_history(limit=limit)
 
 
 @router.get("/health/history")

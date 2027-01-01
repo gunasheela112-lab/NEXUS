@@ -368,3 +368,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added synthetic tests for percentile and jitter calculations and for insufficient successful samples.
 - These short-window statistics are not a long-term baseline. TCP connection-establishment failures are not equivalent to packet loss across the network, and this jitter estimate is not an ICMP/RTP jitter measurement.
 - Checks remain bounded to the configured endpoints, send no application payload, and do not change network settings.
+
+## Advanced network degradation intelligence
+
+- Added `app/services/network_degradation.py` to combine recent health history with the existing robust per-target baseline.
+- Detects repeated connectivity failures across consecutive recorded checks and persistent latency elevation when each of the configured recent successful samples exceeds the historical deviation threshold.
+- Reports per-target recent availability, consecutive failure count, baseline and recent average latency, explicit signals, and possible diagnostic checks.
+- Added `GET /api/v1/network/health/degradation` with bounded history and persistence parameters.
+- Added a dashboard panel for per-target degradation evidence and diagnostic suggestions.
+- Added synthetic tests for persistent latency elevation, repeated failures, normal observations, missing history, and invalid parameters.
+- Severity is a deterministic triage label, not a root-cause or attack assessment. TCP connection measurements are not equivalent to end-to-end packet loss or ICMP latency.
+- No automatic remediation, active probing beyond existing health checks, external data sharing, or configuration changes are performed by this analysis.

@@ -16,46 +16,58 @@ REVIEW_PORTS = {
 def assess_network_events(events: list[dict[str, Any]]) -> dict[str, object]:
     """Prioritise observations for human review; never assert an attack."""
     findings: list[dict[str, object]] = []
+
     for event in events:
         event_type = event.get("type")
         ip_address = event.get("ip_address", "unknown")
 
         if event_type == "host_newly_observed":
-            findings.append({
-                "ip_address": ip_address,
-                "risk_level": "informational",
-                "confidence": "high",
-                "signal": "newly_observed_host",
-                "evidence": [event.get("message", "Host responded in the latest scan.")],
-                "reason": (\n                    "A newly responsive IP is an inventory change, not proof of malicious activity."\n                ),
-                "recommended_action": (\n                    "Confirm whether this host is expected on the authorised subnet."\n                ),
-            })
+            findings.append(
+                {
+                    "ip_address": ip_address,
+                    "risk_level": "informational",
+                    "confidence": "high",
+                    "signal": "newly_observed_host",
+                    "evidence": [
+                        event.get("message", "Host responded in the latest scan.")
+                    ],
+                    "reason": (
+                        "A newly responsive IP is an inventory change, not proof "
+                        "of malicious activity."
+                    ),
+                    "recommended_action": (
+                        "Confirm whether this host is expected on the authorised subnet."
+                    ),
+                }
+            )
 
         elif event_type == "host_ports_changed":
             added_ports = sorted(set(event.get("added_ports", [])))
             review_ports = [port for port in added_ports if port in REVIEW_PORTS]
-            if review_ports:
-                findings.append({
-                    "ip_address": ip_address,
-                    "risk_level": "review",
-                    "confidence": "moderate",
-                    "signal": "new_remote_or_file_service_response",
-                    "evidence": [
-                        f"TCP port {port} responded newly ({REVIEW_PORTS[port]})."
-                        for port in review_ports
-                    ],
-                    "reason": (
-                        "A newly responding service may increase exposure depending on "
-                        "the host's role, access controls, and network context."
-                    ),
-                    "recommended_action": (
-                        "Verify the service owner, business need, patch status, and "
-                        "whether access is restricted to trusted networks."
-                    ),
-                })
 
-        # A host that stops responding, or a port that stops accepting
-        # connections, is not by itself a security weakness or attack signal.
+            if review_ports:
+                findings.append(
+                    {
+                        "ip_address": ip_address,
+                        "risk_level": "review",
+                        "confidence": "moderate",
+                        "signal": "new_remote_or_file_service_response",
+                        "evidence": [
+                            f"TCP port {port} responded newly ({REVIEW_PORTS[port]})."
+                            for port in review_ports
+                        ],
+                        "reason": (
+                            "A newly responding service may increase exposure depending "
+                            "on the host's role, access controls, and network context."
+                        ),
+                        "recommended_action": (
+                            "Verify the service owner, business need, patch status, "
+                            "and whether access is restricted to trusted networks."
+                        ),
+                    }
+                )
+
+        # A host or port that stops responding is not, by itself, a security finding.
 
     findings.sort(
         key=lambda item: (
@@ -63,14 +75,20 @@ def assess_network_events(events: list[dict[str, Any]]) -> dict[str, object]:
             str(item["ip_address"]),
         )
     )
+
     return {
-        "assessment_scope": "Observed changes from authorised private-subnet TCP discovery.",
+        "assessment_scope": (
+            "Observed changes from authorised private-subnet TCP discovery."
+        ),
         "attack_confirmed": False,
         "findings": findings,
         "count": len(findings),
         "limitations": [
             "This is triage guidance, not vulnerability scanning or intrusion detection.",
-            (\n                "A TCP connection response does not establish service version, exploitability, or "
+            (
+                "A TCP response does not establish service version, exploitability, "
+                "or compromise."
+            ),
             "Only changes between the two latest scans of the same subnet are assessed.",
         ],
     }

@@ -78,7 +78,10 @@ def build_investigation_report(db_path: str | Path | None = None) -> dict[str, o
         },
         "evidence_and_limitations": [
             "The report uses the latest completed authorised private-subnet TCP discovery scan.",
-            "A responding TCP port does not verify the service, device identity, or operating system.",
+            (
+                "A responding TCP port does not verify the service, device identity, "
+                "or operating system."
+            ),
             "Role classifications are heuristic hints with low confidence.",
             "Security findings are review suggestions, not confirmed attacks or vulnerabilities.",
             "A comparison is included only when the two latest scans cover the same subnet.",

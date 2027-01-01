@@ -205,3 +205,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - A high utilisation estimate is not proof of congestion. The calculation uses the maximum of sent/received rates against the reported link speed; virtual and wireless interface speeds may be unavailable or dynamic.
 - This feature does not inspect packet contents, identify applications, prove malicious activity, or modify network settings.
 - Added tests for throughput calculation, utilisation threshold, error/drop counters, counter resets, and timestamp validation.
+
+
+## Traffic behaviour intelligence
+
+- Added `app/services/traffic_behaviour.py` to compare the latest per-interface sent and received rates with earlier adjacent-snapshot rate samples.
+- Uses a per-interface median and median absolute deviation (MAD) to form an explainable baseline; the latest interval is excluded from baseline samples.
+- Requires at least three earlier valid samples per direction by default. The minimum can be set from 2 to 20 using the API query parameter.
+- Added `GET /api/v1/network/traffic/behaviour` and a dashboard panel showing current rates, baseline medians, sample sufficiency, and deviations.
+- Signals identify unusual traffic growth for human review; they do not identify applications, prove data exfiltration, or confirm malicious activity.
+- Baselines can be affected by irregular snapshot intervals, changing workloads, missing counters, interface renames, and counter resets.
+- Analysis uses saved operating-system counters only; it does not capture packet payloads or change network settings.
+- Added tests for insufficient history, baseline sample exclusion, unusual growth, and parameter validation.

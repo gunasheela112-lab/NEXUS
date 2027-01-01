@@ -1,5 +1,6 @@
 """NEXUS application entry point."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -7,11 +8,29 @@ from fastapi.responses import FileResponse
 
 from app.api.network import router as network_router
 from app.core.config import settings
+from app.services.monitoring import start_monitoring_worker
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Manage the optional periodic health-monitoring worker lifecycle."""
+    worker = await start_monitoring_worker()
+    application.state.monitoring_enabled = worker is not None
+    if worker is not None:
+        stop_event, task = worker
+        try:
+            yield
+        finally:
+            stop_event.set()
+            await task
+    else:
+        yield
+
 
 app = FastAPI(
     title=settings.app_name,
     version="0.2.0",
     description="Network reliability and cybersecurity intelligence platform.",
+    lifespan=lifespan,
 )
 
 app.include_router(network_router)

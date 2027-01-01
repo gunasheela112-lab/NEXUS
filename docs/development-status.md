@@ -87,3 +87,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The graph is rebuilt from the latest scan only; historical scans are not merged into a potentially misleading current topology.
 - Edges mean "responded in scan" or "TCP port responded". They do not represent physical links, switch connections, routing paths, or direct host-to-host communication.
 - The view cannot infer network equipment, VLAN boundaries, wireless associations, or hosts that did not respond on selected ports.
+
+
+## Consolidated network investigation report
+
+- Added `app/services/investigation_report.py` to combine evidence from the latest completed authorised LAN discovery scan.
+- Added `GET /api/v1/network/security/investigation-report`.
+- The report summarises responding hosts, possible services, unclassified ports, tentative device roles, security review findings, and logical topology counts.
+- Host-level rows retain observed TCP ports, heuristic service labels, and low-confidence role hints.
+- Security comparisons are included only when the two latest scans cover the same subnet.
+- Added an investigation report panel to the dashboard.
+- The report is read-only and does not confirm attacks, vulnerabilities, physical device identities, or operating systems.

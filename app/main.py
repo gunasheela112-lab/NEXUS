@@ -57,3 +57,13 @@ def dashboard() -> FileResponse:
 def health_check() -> dict[str, str]:
     """Report application health."""
     return {"status": "healthy"}
+
+
+@app.get("/health/monitoring", tags=["Health"])
+def monitoring_status() -> dict[str, object]:
+    """Report whether scheduled monitoring is enabled in this process."""
+    return {
+        "enabled": bool(getattr(app.state, "monitoring_enabled", False)),
+        "mode": "in_process",
+        "note": "Monitoring runs only when explicitly enabled by environment configuration.",
+    }

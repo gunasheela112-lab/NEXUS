@@ -77,3 +77,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Every role is low confidence and includes supporting services and an explanation.
 - The dashboard displays the role hints beside the existing security assessment.
 - These hints do not identify physical device type, ownership, or operating system and must be verified against trusted asset records.
+
+
+## Logical network topology view
+
+- Added `app/services/topology.py` to build a graph from the latest completed authorised LAN discovery scan.
+- Added `GET /api/v1/network/topology`, returning subnet, responding-host, and observed-TCP-port nodes with evidence-labelled relationships.
+- Added a dashboard SVG view for the logical scan graph.
+- The graph is rebuilt from the latest scan only; historical scans are not merged into a potentially misleading current topology.
+- Edges mean "responded in scan" or "TCP port responded". They do not represent physical links, switch connections, routing paths, or direct host-to-host communication.
+- The view cannot infer network equipment, VLAN boundaries, wireless associations, or hosts that did not respond on selected ports.

@@ -43,6 +43,7 @@ from app.services.network import get_network_interfaces
 from app.services.network_behaviour import build_network_behaviour_intelligence
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
+from app.services.network_integrity import analyse_network_integrity
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
@@ -115,6 +116,14 @@ class NetworkBehaviourRequest(SecurityEventAnalysisRequest):
     trusted_sources: list[str] = Field(default_factory=list, max_length=50)
 
 
+class NetworkIntegrityRequest(BaseModel):
+    """Bounded operator-supplied gateway, DHCP, and ARP observations."""
+
+    observations: list[dict[str, object]] = Field(min_length=1, max_length=500)
+    expected_gateway: str | None = None
+    trusted_dhcp_servers: list[str] = Field(default_factory=list, max_length=50)
+
+
 class DiscoveryRequest(BaseModel):
     """Explicitly scoped and authorised LAN discovery request."""
 
@@ -159,6 +168,21 @@ def get_local_network_health(
     """Check configured gateway and DNS resolver health with bounded read-only probes."""
     try:
         return get_network_health(domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/security/network-integrity")
+def analyse_supplied_network_integrity(
+    request: NetworkIntegrityRequest,
+) -> dict[str, object]:
+    """Review supplied gateway, DHCP, and ARP metadata without active probing."""
+    try:
+        return analyse_network_integrity(
+            request.observations,
+            expected_gateway=request.expected_gateway,
+            trusted_dhcp_servers=request.trusted_dhcp_servers,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

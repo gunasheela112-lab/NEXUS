@@ -40,6 +40,7 @@ from app.services.network_health import get_network_health
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
+from app.services.security_event_intelligence import analyse_security_events
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
 from app.services.topology import get_latest_network_topology
 from app.services.traffic import compare_network_snapshots
@@ -75,6 +76,12 @@ class InvestigationCaseNoteRequest(BaseModel):
     """Analyst-authored note appended to a case activity timeline."""
 
     note: str = Field(min_length=1, max_length=2000)
+
+
+class SecurityEventAnalysisRequest(BaseModel):
+    """A bounded batch of structured security events supplied for analysis."""
+
+    events: list[dict[str, object]] = Field(min_length=1, max_length=500)
 
 
 class DiscoveryRequest(BaseModel):
@@ -310,6 +317,17 @@ def list_combined_network_events() -> dict[str, object]:
         "events": combined,
         "count": len(combined),
     }
+
+@router.post("/security/event-intelligence")
+def analyse_supplied_security_events(
+    request: SecurityEventAnalysisRequest,
+) -> dict[str, object]:
+    """Analyse supplied security events without probing or retaining them."""
+    try:
+        return analyse_security_events(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 
 @router.get("/security/exposure-intelligence")
 def get_service_exposure_intelligence() -> dict[str, object]:

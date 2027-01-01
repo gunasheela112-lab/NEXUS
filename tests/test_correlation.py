@@ -7,13 +7,13 @@ def test_correlates_same_ip_from_distinct_sources():
     result = correlate_evidence(
         [
             {
-                "entity": "192.168.001.010",
+                "entity": "2001:0db8:0000:0000:0000:0000:0000:0010",
                 "source": "lan_discovery",
                 "severity": "info",
                 "message": "Host responded.",
             },
             {
-                "entity": "192.168.1.10",
+                "entity": "2001:db8::10",
                 "source": "health_alert",
                 "severity": "critical",
                 "message": "Connectivity issue observed.",

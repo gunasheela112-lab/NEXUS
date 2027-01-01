@@ -67,3 +67,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Service labels carry low confidence because a port number alone cannot verify which service is running.
 - Unknown ports remain unclassified; no banners, payloads, service versions, or operating-system fingerprints are collected.
 - These profiles are exposure clues for human review, not proof of vulnerabilities, compromise, or malicious activity.
+
+
+## Tentative device role classification
+
+- Added `classify_device_roles` and `get_latest_device_roles` to derive cautious host-role hints from the latest service profiles.
+- Added `GET /api/v1/network/security/device-roles`.
+- Role hints include possible web, file-sharing, file-transfer, remote-access, database, mail, and name-service hosts; mixed-service and unknown hosts are also represented.
+- Every role is low confidence and includes supporting services and an explanation.
+- The dashboard displays the role hints beside the existing security assessment.
+- These hints do not identify physical device type, ownership, or operating system and must be verified against trusted asset records.

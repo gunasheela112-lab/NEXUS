@@ -46,6 +46,7 @@ from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
 from app.services.network_integrity import analyse_network_integrity
 from app.services.network_degradation import analyse_network_degradation
+from app.services.root_cause import analyse_root_causes
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
@@ -337,6 +338,21 @@ def get_network_degradation(
     """Summarise persistent latency and connectivity degradation."""
     try:
         return analyse_network_degradation(
+            history_limit=history_limit,
+            persistence_samples=persistence_samples,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/health/root-cause")
+def get_network_root_cause(
+    history_limit: int = Query(default=100, ge=10, le=500),
+    persistence_samples: int = Query(default=3, ge=2, le=10),
+) -> dict[str, object]:
+    """Return explainable, unconfirmed root-cause hypotheses."""
+    try:
+        return analyse_root_causes(
             history_limit=history_limit,
             persistence_samples=persistence_samples,
         )

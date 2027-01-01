@@ -37,7 +37,7 @@
     <article class="card"><div class="metric-label">Saved snapshots</div><div class="metric" id="snapshot-count">—</div><div class="metric-note">Monitoring history</div></article>
   </section>
   <section class="grid">
-    <article class="panel"><div class="panel-head"><h3>Network interfaces</h3><span class="status" id="interface-status">Awaiting data</span></div><div class="table-wrap"><table><thead><tr><th>Interface</th><th>Status</th><th>IP address</th><th>Speed</th></tr></thead><tbody id="interfaces"><tr><td colspan="4" class="empty">Loading interfaces…</td></tr></tbody></table></div></article>
+    <article class="panel"><div class="panel-head"><h3>Network interfaces</h3><span class="status" id="interface-status">Awaiting data</span></div><div class="table-wrap"><table><thead><tr><th>Interface</th><th>MAC address</th><th>Status</th><th>IP address</th><th>Speed</th></tr></thead><tbody id="interfaces"><tr><td colspan="5" class="empty">Loading interfaces…</td></tr></tbody></table></div></article>
     <article class="panel"><h3>Connectivity checks</h3><div id="connectivity"><div class="empty">Checking endpoints…</div></div></article>
   </section>
   <section class="panel history"><div class="panel-head"><h3>Detected network events</h3><span class="muted" id="event-count">Waiting for snapshots</span></div><div id="events"><div class="empty">Save two snapshots to detect changes.</div></div></section>
@@ -65,7 +65,7 @@ async function refresh(){
     $('interface-status').textContent='Updated '+new Date().toLocaleTimeString();
     $('interfaces').innerHTML=interfaces.length?interfaces.map(x=>{
       const ip=(x.addresses||[]).map(a=>a.family+': '+a.address).join('<br>')||'—';
-      return '<tr><td><strong>'+safe(x.name)+'</strong></td><td><span class="pill">'+(x.is_up?'UP':'DOWN')+'</span></td><td>'+ip+'</td><td>'+fmt(x.speed_mbps)+' Mbps</td></tr>';
+      return '<tr><td><strong>'+safe(x.name)+'</strong></td><td>'+safe(x.mac_address||'Not available')+'</td><td><span class="pill">'+(x.is_up?'UP':'DOWN')+'</span></td><td>'+ip+'</td><td>'+fmt(x.speed_mbps)+' Mbps</td></tr>';
     }).join(''):'<tr><td colspan="4" class="empty">No interfaces detected.</td></tr>';
     $('connectivity').innerHTML=(checks.checks||[]).map(x=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(x.name)+' · '+safe(x.host)+'</strong><span class="'+(x.reachable?'status':'muted')+'">'+(x.reachable?'Reachable':'Unavailable')+'</span></div><div class="muted">'+(x.latency_ms==null?'No latency measurement':safe(x.latency_ms)+' ms')+(x.error?' · '+safe(x.error):'')+'</div></div>').join('')||'<div class="empty">No checks returned.</div>';
     $('history').innerHTML=(history.snapshots||[]).map(x=>'<tr><td>#'+safe(x.id)+'</td><td>'+safe(x.timestamp)+'</td><td>'+((x.interfaces||[]).length)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">No snapshots saved yet.</td></tr>';

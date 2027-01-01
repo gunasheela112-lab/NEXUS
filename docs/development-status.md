@@ -130,3 +130,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /health/monitoring` and a dashboard status panel.
 - The worker is in-process: multiple application workers or replicas can each run their own loop. A dedicated singleton worker service is a future deployment improvement.
 - This feature does not automatically block hosts, change firewall rules, or send notifications outside the application.
+
+## Historical network baseline intelligence
+
+- Added `app/services/baselines.py` to compare each latest health observation with earlier recorded samples.
+- Added `GET /api/v1/network/health/baselines` with bounded minimum-sample and history-limit parameters.
+- Availability baselines use earlier reachability observations; latency baselines use the median and median absolute deviation to reduce sensitivity to isolated historical spikes.
+- The latest observation is excluded from its own baseline. At least five earlier samples are required by default; targets without sufficient history are reported separately.
+- The dashboard displays baseline availability, median latency, latest measurements, and any deviations requiring review.
+- Deviation detection is deterministic and descriptive, not a predictive machine-learning model. A deviation does not prove an outage cause, compromise, or attack.
+- Baselines are calculated from locally stored health history and improve as scheduled monitoring or manual connectivity checks collect more samples.

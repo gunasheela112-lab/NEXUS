@@ -72,7 +72,7 @@ async function refresh(){
   try{
     const [network,checks,history,traffic,events,inventory,discoveryHistory]=await Promise.all([
       get('/api/v1/network/interfaces'),get('/api/v1/network/connectivity'),
-      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events'),get('/api/v1/network/inventory/history'),get('/api/v1/network/discovery/history')
+      get('/api/v1/network/snapshots?limit=5'),get('/api/v1/network/traffic'),get('/api/v1/network/events/combined'),get('/api/v1/network/inventory/history'),get('/api/v1/network/discovery/history')
     ]);
     const interfaces=network.interfaces||[],up=interfaces.filter(x=>x.is_up);
     $('interface-count').textContent=interfaces.length;$('up-count').textContent=up.length;
@@ -90,8 +90,8 @@ async function refresh(){
     $('discovery-history').innerHTML=(discoveryHistory.hosts||[]).length?discoveryHistory.hosts.map(host=>'<tr><td><strong>'+safe(host.ip_address)+'</strong></td><td>'+safe((host.open_ports||[]).join(', ')||'—')+'</td><td>'+safe(host.first_seen)+'</td><td>'+safe(host.last_seen)+'</td><td><span class="pill">'+(host.present_in_latest_scan?'PRESENT':'NOT SEEN')+'</span></td></tr>').join(''):'<tr><td colspan="5" class="empty">Complete an authorised LAN discovery scan to build history.</td></tr>';
     $('inventory-status').textContent=inventory.count+' identities · latest scan #'+(inventory.latest_scan_id??'—');
     $('inventory-history').innerHTML=(inventory.devices||[]).length?inventory.devices.map(d=>'<tr><td><strong>'+safe(d.identity)+'</strong></td><td>'+safe(d.interface)+'</td><td>'+safe((d.ip_addresses||[]).join(', ')||'—')+'</td><td>'+safe(d.first_seen)+'</td><td>'+safe(d.last_seen)+'</td><td><span class="pill">'+(d.present?'PRESENT':'NOT SEEN')+'</span></td></tr>').join(''):'<tr><td colspan="6" class="empty">Record an inventory observation to begin tracking.</td></tr>';
-    $('event-count').textContent=events.available?events.count+' event(s)':'Waiting for snapshots';
-    $('events').innerHTML=events.available&&events.events.length?events.events.map(e=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(e.type.replaceAll('_',' '))+'</strong><span class="pill">'+safe(e.severity)+'</span></div><div class="muted">'+safe(e.message)+'</div></div>').join(''):'<div class="empty">'+(events.available?'No changes detected between the latest snapshots.':'Save at least two snapshots to detect changes.')+'</div>';
+    $('event-count').textContent=events.count+' correlated event(s)';
+    $('events').innerHTML=events.events.length?events.events.map(e=>'<div class="traffic-row"><div class="traffic-label"><strong>'+safe(e.type.replaceAll('_',' '))+'</strong><span class="pill">'+safe(e.source.replaceAll('_',' '))+' · '+safe(e.severity||'info')+'</span></div><div class="muted">'+safe(e.message)+'</div></div>').join(''):'<div class="empty">No correlated changes detected yet. Save two network snapshots and complete two authorised scans of the same subnet.</div>';
     $('traffic-period').textContent=traffic.available?'Snapshot #'+traffic.from_snapshot_id+' → #'+traffic.to_snapshot_id:'Waiting for another snapshot';
     $('traffic').innerHTML=traffic.available&&traffic.interfaces.length?traffic.interfaces.map(x=>{
       const d=x.deltas||{},v=d.bytes_received??0,s=d.bytes_sent??0,max=Math.max(v,s,1);

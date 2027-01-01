@@ -8,6 +8,7 @@ from typing import Any
 
 from app.services.alerts import get_alert_history
 from app.services.discovery_history import get_discovery_events
+from app.services.dns_intelligence import analyse_dns_intelligence, get_dns_query_history
 from app.services.events import detect_network_events
 from app.services.history import get_network_snapshots
 
@@ -129,6 +130,44 @@ def build_correlation_analysis(
         }
     )
     alert_history = get_alert_history(db_path=db_path)
+    dns_history = get_dns_query_history(limit=100, db_path=db_path)
+    dns_intelligence = analyse_dns_intelligence(db_path=db_path, limit=100)
+
+    for event in dns_history.get("events", []):
+        domain = event.get("query_name")
+        if domain:
+            evidence.append({
+                "entity": str(domain),
+                "source": "dns_query",
+                "signal": "dns_query_observed",
+                "severity": "info",
+                "message": (
+                    f"DNS {event.get('query_type', 'query')} returned "
+                    f"{event.get('response_code', 'unknown')}."
+                ),
+                "timestamp": event.get("queried_at"),
+            })
+
+    for finding in dns_intelligence.get("findings", []):
+        domain = finding.get("query_name")
+        if domain:
+            evidence.append({
+                "entity": str(domain),
+                "source": "dns_intelligence",
+                "signal": finding.get("signal", "dns_finding"),
+                "severity": (
+                    "warning"
+                    if finding.get("signal") in {
+                        "dns_domain_threat_indicator_match",
+                        "dns_resolver_error_burst",
+                    }
+                    else "review"
+                ),
+                "message": (
+                    f"DNS intelligence signal: {finding.get('signal', 'review')}."
+                ),
+                "timestamp": finding.get("observed_at"),
+            })
 
     for event in network_events.get("events", []):
         entity = event.get("interface")
@@ -175,5 +214,7 @@ def build_correlation_analysis(
         "network_events_available": network_events.get("available", False),
         "discovery_events_available": discovery_events.get("available", False),
         "active_alerts": alert_history.get("active_count", 0),
+        "dns_events": dns_history.get("count", 0),
+        "dns_findings": dns_intelligence.get("finding_count", 0),
     }
     return result

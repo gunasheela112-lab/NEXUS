@@ -158,3 +158,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /api/v1/network/risk/priorities` and a dashboard panel showing score, category, evidence, scoring explanation, and recommended human review.
 - This is local evidence prioritisation, not an external threat-intelligence feed, attack probability, CVSS score, vulnerability scanner, or proof of compromise. A TCP response does not verify service version or exploitability.
 - NEXUS remains read-only: it does not collect packet payloads, block hosts, or modify network configuration.
+
+
+## Incident intelligence timeline
+
+- Added `app/services/incident_intelligence.py` to assemble a unified chronological view of saved investigation cases, health-alert lifecycle events, manually recorded diagnostic outcomes, and current behavioural anomaly/risk-priority snapshots.
+- Added `GET /api/v1/network/security/incidents` with a bounded timeline limit (1–200).
+- The dashboard now displays timestamp, entity, event type, source, severity/priority, detail, and source reference for each timeline item.
+- Historical records retain their source timestamps. Current anomaly and risk entries are explicitly marked as snapshots generated at request time; they are not represented as historical detections.
+- The timeline is read-only. Shared identifiers or timestamps do not prove a common cause, attack, vulnerability, root cause, or remediation.

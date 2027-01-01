@@ -57,9 +57,9 @@ def measure_network_performance(
                 "median_latency_ms": round(median(latencies), 2) if latencies else None,
                 "minimum_latency_ms": min(latencies) if latencies else None,
                 "maximum_latency_ms": max(latencies) if latencies else None,
-                "average_latency_variation_ms": round(sum(differences) / len(differences), 2)
-                if differences
-                else None,
+                "average_latency_variation_ms": (
+                    round(sum(differences) / len(differences), 2) if differences else None
+                ),
                 "observations": observations,
             }
         )

@@ -203,10 +203,14 @@ def analyse_dns_intelligence(
         "finding_count": len(findings),
         "method": "Local exact-domain matching and deterministic DNS response-code counts.",
         "limitations": [
-            "Only DNS events explicitly imported by an operator are analysed; automatic DNS capture is not enabled.",
-            "A domain indicator match does not prove a connection, compromise, or malicious intent.",
-            "Repeated NXDOMAIN responses can be caused by mistyped names, software retries, or normal application behaviour.",
-            "No DNS packet payloads are stored and no query is sent to an external reputation provider.",
+            "Only DNS events explicitly imported by an operator are analysed; "
+            "automatic DNS capture is not enabled.",
+            "A domain indicator match does not prove a connection, compromise, "
+            "or malicious intent.",
+            "Repeated NXDOMAIN responses can be caused by mistyped names, software "
+            "retries, or normal application behaviour.",
+            "No DNS packet payloads are stored and no query is sent to an "
+            "external reputation provider.",
         ],
         "attack_confirmed": False,
     }

@@ -11,6 +11,7 @@ from app.services.discovery_history import (
     record_discovery_observation,
 )
 from app.services.events import detect_network_events
+from app.services.health_history import get_health_check_history, record_health_check
 from app.services.history import get_network_snapshots, save_network_snapshot
 from app.services.inventory import get_inventory_history, record_inventory_observation
 from app.services.investigation_cases import (
@@ -114,14 +115,24 @@ def list_network_inventory_history() -> dict[str, object]:
 
 
 @router.get("/connectivity")
-def check_network_connectivity() -> dict[str, object]:
+def check_network_connectivity(record: bool = Query(default=True)) -> dict[str, object]:
     """Check TCP reachability and connection latency to known public endpoints."""
     checks = get_connectivity_checks()
+    saved = record_health_check(checks) if record else None
     return {
         "checks": checks,
         "reachable_count": sum(check["reachable"] is True for check in checks),
         "total_count": len(checks),
+        "history": saved,
     }
+
+
+@router.get("/health/history")
+def list_network_health_history(
+    limit: int = Query(default=20, ge=1, le=100),
+) -> dict[str, object]:
+    """Return historical reachability and latency trends for monitored targets."""
+    return get_health_check_history(limit=limit)
 
 
 @router.post("/snapshots")

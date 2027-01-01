@@ -44,6 +44,9 @@ def measure_network_performance(
             for index in range(1, len(latencies))
         ]
         successful = len(latencies)
+        ordered_latencies = sorted(latencies)
+        p95_index = max(0, int(0.95 * len(ordered_latencies) + 0.999999) - 1)
+        jitter_ms = round(median(differences), 2) if differences else None
         targets.append(
             {
                 "name": target["name"],
@@ -57,6 +60,11 @@ def measure_network_performance(
                 if successful
                 else None,
                 "median_latency_ms": round(median(latencies), 2) if latencies else None,
+                "p95_latency_ms": (
+                    round(ordered_latencies[p95_index], 2) if ordered_latencies else None
+                ),
+                "jitter_estimate_ms": jitter_ms,
+                "jitter_method": "Median absolute difference between consecutive successful TCP samples",
                 "minimum_latency_ms": min(latencies) if latencies else None,
                 "maximum_latency_ms": max(latencies) if latencies else None,
                 "average_latency_variation_ms": (

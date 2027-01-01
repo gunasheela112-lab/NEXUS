@@ -5,6 +5,7 @@ import logging
 import os
 
 from app.services.connectivity import get_connectivity_checks
+from app.services.alerts import evaluate_health_alerts
 from app.services.health_history import record_health_check
 
 LOGGER = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ async def run_monitoring_loop(
         try:
             checks = await asyncio.to_thread(get_connectivity_checks)
             await asyncio.to_thread(record_health_check, checks)
+            await asyncio.to_thread(evaluate_health_alerts, checks)
         except Exception:
             LOGGER.exception("NEXUS scheduled health check failed")
         try:

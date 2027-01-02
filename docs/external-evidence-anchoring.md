@@ -115,3 +115,36 @@ Signature verification is separate from receipt consistency checking:
 first validate the receipt fields and payload digest against the current local
 anchor package, then verify the signature against the trusted keyring. Both
 checks are required before treating a receipt as consistent and signed.
+
+
+## Trusted public-key lifecycle
+
+NEXUS now includes `app/services/trusted_external_anchor_keys.py` for a local,
+operator-managed Ed25519 public-key registry.
+
+- Register a Base64-encoded raw Ed25519 public key with a key ID and a
+  timezone-aware validity window. Registration always starts as
+  `pending_review`; it does not make the key trusted.
+- Before activation, an operator must obtain the key fingerprint through an
+  independent channel and compare it with the registry's SHA-256 fingerprint.
+  The operator can then activate, reject, or return the key to review.
+- Only activated keys inside their validity windows are supplied to the
+  receipt signature verifier.
+- Revocation immediately removes a key from the active verification keyring.
+  For rotation, register and independently verify the replacement key, then
+  activate it and revoke the old key.
+- Listing returns key IDs, fingerprints, status, and validity metadata, but
+  does not expose the stored Base64 public-key material.
+- Registration, review, and revocation events are recorded in an append-only
+  SQLite audit table under normal SQL operations.
+
+Use `verify_external_anchor_receipt_with_registry` to verify a receipt using
+only active registry keys. Key lifecycle operations are currently service-level
+functions, not public API endpoints. Do not expose them through an API until
+authentication, authorisation, and operator-role controls exist.
+
+The registry stores public keys only. It never stores or generates provider
+private keys. The audit triggers are not tamper-proof against an administrator
+who can modify the SQLite database or schema. Activation is an operator
+attestation that the key fingerprint was checked out-of-band; it is not an
+independent certificate authority or automatic proof of provider identity.

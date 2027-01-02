@@ -686,3 +686,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `POST /api/v1/network/security/cross-layer-investigation/recommendations` for fresh analysis and `GET /api/v1/network/security/cross-layer-cases/{case_id}/recommendations` for guidance based on a saved snapshot.
 - Guidance is non-executing. NEXUS does not launch probes, inspect payloads, block traffic, or change network settings. Suggested checks must be performed by authorised operators.
 - Added synthetic tests for source-specific guidance, priority mapping, uncorrelated/empty evidence, API responses, and missing cases.
+
+
+## Cross-layer recommendation verification
+
+- Added append-only analyst verification records for recommendations generated from a saved cross-layer case.
+- Supported outcomes are `issue_resolved`, `no_issue_found`, `issue_still_present`, `inconclusive`, and `not_performed`. Each record stores the recommendation ID, notes, timestamp, and up to 50 after-check evidence items.
+- Added `POST /api/v1/network/security/cross-layer-cases/{case_id}/recommendation-reviews` to record a manual result and `GET /api/v1/network/security/cross-layer-cases/{case_id}/recommendation-reviews` to retrieve review history.
+- Recommendation IDs are checked against guidance regenerated from the case's original evidence snapshot. Reviews cannot be added while a case is marked resolved; an analyst must reopen it first.
+- SQLite triggers reject ordinary UPDATE and DELETE operations on review records. This is not tamper-proof against database administrators or direct file/schema changes.
+- Outcomes and after-check evidence are analyst-supplied and are not independently verified. NEXUS does not execute checks, assert root cause, confirm attacks, or change infrastructure.
+- Added synthetic tests for outcomes, evidence persistence, recommendation matching, validation, missing cases, append-only protections, and API behaviour.

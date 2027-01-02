@@ -88,3 +88,90 @@ def test_dns_case_rejects_invalid_status_and_missing_case(tmp_path):
         update_dns_investigation_case_status(case["id"], "blocked", db)
     with pytest.raises(LookupError, match="not found"):
         record_dns_case_activity(999, "Note", db)
+
+
+def test_dns_case_requires_verified_recommendations_before_resolution(tmp_path):
+    db = tmp_path / "nexus.db"
+    _seed_dns(db)
+    case = create_dns_investigation_case("DNS resolution review", db_path=db)
+    saved = list_dns_investigation_cases(db)["cases"][0]
+    recommendation_ids = [
+        item["id"] for item in saved["recommendations"]["recommendations"]
+    ]
+
+    with pytest.raises(ValueError, match="every recommendation"):
+        update_dns_investigation_case_status(case["id"], "resolved", db)
+
+    from app.services.dns_investigation_cases import record_dns_recommendation_review
+
+    for recommendation_id in recommendation_ids:
+        record_dns_recommendation_review(
+            case["id"],
+            recommendation_id,
+            "no_issue_found",
+            "Completed the authorised checks; no fault reproduced.",
+            [{"source": "synthetic_test", "result": "no_issue_found"}],
+            db,
+        )
+
+    resolved = update_dns_investigation_case_status(case["id"], "resolved", db)
+    assert resolved["status"] == "resolved"
+
+
+def test_dns_recommendation_review_validates_case_and_recommendation(tmp_path):
+    from app.services.dns_investigation_cases import record_dns_recommendation_review
+
+    db = tmp_path / "nexus.db"
+    _seed_dns(db)
+    case = create_dns_investigation_case("DNS review", db_path=db)
+    with pytest.raises(ValueError, match="does not belong"):
+        record_dns_recommendation_review(case["id"], "unknown-review", "no_issue_found", db_path=db)
+    with pytest.raises(ValueError, match="Unsupported"):
+        record_dns_recommendation_review(case["id"], "dns-observation-review-1", "skip", db_path=db)
+
+
+def test_dns_recommendation_reviews_are_append_only(tmp_path):
+    from app.services.dns_investigation_cases import (
+        get_dns_recommendation_reviews,
+        record_dns_recommendation_review,
+    )
+
+    db = tmp_path / "nexus.db"
+    _seed_dns(db)
+    case = create_dns_investigation_case("DNS review", db_path=db)
+    recommendation_id = list_dns_investigation_cases(db)["cases"][0]["recommendations"]["recommendations"][0]["id"]
+    record_dns_recommendation_review(
+        case["id"], recommendation_id, "issue_still_present", "Still failing.", db_path=db
+    )
+    history = get_dns_recommendation_reviews(case["id"], db)
+    assert history["count"] == 1
+    assert history["reviews"][0]["outcome"] == "issue_still_present"
+
+    with sqlite3.connect(db) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "UPDATE dns_case_recommendation_reviews SET notes = 'changed' WHERE case_id = ?",
+                (case["id"],),
+            )
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "DELETE FROM dns_case_recommendation_reviews WHERE case_id = ?",
+                (case["id"],),
+            )
+
+
+def test_resolved_dns_case_must_be_reopened_before_more_reviews(tmp_path):
+    from app.services.dns_investigation_cases import record_dns_recommendation_review
+
+    db = tmp_path / "nexus.db"
+    _seed_dns(db)
+    case = create_dns_investigation_case("DNS review", db_path=db)
+    recommendation_id = list_dns_investigation_cases(db)["cases"][0]["recommendations"]["recommendations"][0]["id"]
+    record_dns_recommendation_review(
+        case["id"], recommendation_id, "no_issue_found", db_path=db
+    )
+    update_dns_investigation_case_status(case["id"], "resolved", db)
+    with pytest.raises(ValueError, match="Reopen"):
+        record_dns_recommendation_review(
+            case["id"], recommendation_id, "issue_still_present", db_path=db
+        )

@@ -1,7 +1,7 @@
 """Tests for evidence-based DNS failure diagnosis."""
 
-from app.services.dns_intelligence import record_dns_query_events
 from app.services.dns_diagnosis import diagnose_dns_failures
+from app.services.dns_intelligence import record_dns_query_events
 
 
 def _event(second, domain, resolver, code):

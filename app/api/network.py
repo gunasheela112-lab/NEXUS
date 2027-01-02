@@ -14,6 +14,7 @@ from app.services.correlation import build_correlation_analysis
 from app.services.dns_reliability import analyse_dns_resolver_reliability
 from app.services.dns_diagnosis import diagnose_dns_failures
 from app.services.dns_case_trends import analyse_dns_case_trends
+from app.services.dns_case_prioritisation import prioritise_dns_investigation_cases
 from app.services.dns_profile import profile_dns_query_behaviour
 from app.services.dns_intelligence_correlation import correlate_dns_intelligence
 from app.services.dns_investigation import build_dns_investigation_recommendations
@@ -644,6 +645,14 @@ def get_dns_case_intelligence_trends(
 ) -> dict[str, object]:
     """Summarise recurring DNS patterns across saved case snapshots."""
     return analyse_dns_case_trends(limit=limit)
+
+
+@router.get("/dns/cases/intelligence/priorities")
+def get_dns_case_intelligence_priorities(
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict[str, object]:
+    """Rank saved DNS cases using explainable evidence and workflow factors."""
+    return prioritise_dns_investigation_cases(limit=limit)
 
 
 @router.get("/dns/cases/{case_id}/report")

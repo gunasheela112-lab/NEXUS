@@ -39,6 +39,10 @@ def build_signal_review_summary(
         "limitations": [
             "Reviews may be incomplete, subjective, or inconsistent between analysts.",
             "Repeated reviews of one signal are counted as separate review records.",
-            "No precision, recall, false-positive rate, or detection accuracy can be calculated without independently labelled ground truth and a defined evaluation set.",
+            (
+                "No precision, recall, false-positive rate, or detection accuracy can be "
+                "calculated without independently labelled ground truth and a defined "
+                "evaluation set."
+            ),
         ],
     }

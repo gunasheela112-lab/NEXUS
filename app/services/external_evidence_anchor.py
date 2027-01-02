@@ -228,3 +228,116 @@ def verify_external_anchor_receipt(
             "No external provider API or network request is used.",
         ],
     }
+
+
+def _canonical_receipt_bytes(receipt: dict[str, Any]) -> bytes:
+    """Serialize receipt fields deterministically, excluding its detached signature."""
+    unsigned = {
+        key: value
+        for key, value in receipt.items()
+        if key not in {"signature", "signature_algorithm", "signature_key_id"}
+    }
+    return json.dumps(
+        unsigned,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    ).encode("utf-8")
+
+
+def verify_external_anchor_receipt_signature(
+    receipt: object,
+    trusted_public_keys: dict[str, str],
+) -> dict[str, Any]:
+    """Verify a detached Ed25519 receipt signature against an operator-trusted keyring.
+
+    Public keys are Base64-encoded raw Ed25519 public keys, indexed by key ID.
+    The keyring must come from trusted local configuration, not from the receipt.
+    """
+    import base64
+    import binascii
+
+    if not isinstance(receipt, dict):
+        return {
+            "status": "invalid_receipt",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+    if not isinstance(trusted_public_keys, dict) or not trusted_public_keys:
+        return {
+            "status": "trusted_key_unavailable",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+
+    key_id = receipt.get("signature_key_id")
+    algorithm = receipt.get("signature_algorithm")
+    signature_text = receipt.get("signature")
+    if not isinstance(key_id, str) or not key_id.strip() or len(key_id) > 100:
+        return {
+            "status": "invalid_signature_metadata",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+    if algorithm != "Ed25519":
+        return {
+            "status": "unsupported_signature_algorithm",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+    if not isinstance(signature_text, str) or not signature_text:
+        return {
+            "status": "signature_missing",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+
+    encoded_public_key = trusted_public_keys.get(key_id)
+    if not isinstance(encoded_public_key, str) or not encoded_public_key:
+        return {
+            "status": "trusted_key_not_found",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+
+    try:
+        public_key_bytes = base64.b64decode(encoded_public_key, validate=True)
+        signature = base64.b64decode(signature_text, validate=True)
+        if len(public_key_bytes) != 32 or len(signature) != 64:
+            raise ValueError("Invalid Ed25519 key or signature length.")
+        signed_bytes = _canonical_receipt_bytes(receipt)
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+        public_key = Ed25519PublicKey.from_public_bytes(public_key_bytes)
+        public_key.verify(signature, signed_bytes)
+    except (ValueError, binascii.Error, TypeError):
+        return {
+            "status": "signature_invalid",
+            "signature_verified": False,
+            "receipt_authenticated": False,
+        }
+    except Exception as exc:
+        from cryptography.exceptions import InvalidSignature
+
+        if isinstance(exc, InvalidSignature):
+            return {
+                "status": "signature_invalid",
+                "signature_verified": False,
+                "receipt_authenticated": False,
+            }
+        raise
+
+    return {
+        "status": "signature_verified",
+        "signature_verified": True,
+        "receipt_authenticated": True,
+        "signature_algorithm": "Ed25519",
+        "signature_key_id": key_id,
+        "limitations": [
+            "Verification authenticates the signed receipt under the configured trusted public key.",
+            "It does not independently prove provider operation, storage retention, or timestamp accuracy.",
+            "Trust depends on secure out-of-band distribution and protection of the public-key configuration.",
+            "The corresponding private signing key must remain outside NEXUS and must never be committed.",
+        ],
+    }

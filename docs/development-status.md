@@ -389,3 +389,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added a dashboard panel that displays hypotheses, evidence, confidence labels, and recommended checks.
 - Added synthetic tests for shared failures, target-specific failures, normal history, and missing history.
 - The engine does not infer gateway, DNS, routing, packet-loss, or device evidence from endpoint results. It does not confirm a root cause or attack and does not execute diagnostic actions.
+
+## Intelligent investigation assistant
+
+- Added `app/services/investigation_assistant.py` to assemble root-cause hypotheses, diagnostic recommendations, open investigation cases, manually recorded diagnostic outcomes, and the incident timeline into one analyst-guided workflow.
+- Added `GET /api/v1/network/security/investigation-assistant` with a bounded timeline/history limit.
+- Deduplicates identical root-cause checks and ranks analyst actions using the existing diagnostic priority and qualitative hypothesis evidence coverage.
+- Returns open cases, recent diagnostic outcomes, evidence-source descriptions, and explicit limitations.
+- The assistant does not execute diagnostics, change case status, suppress evidence, or perform response actions. Case notes and status changes remain separate explicit analyst actions.
+- A recorded diagnostic outcome is user-supplied and is not independently verified. Root-cause hypotheses remain unconfirmed; correlation does not prove causation.
+- Added synthetic unit tests for aggregation, deduplication, priority ordering, and empty evidence sources.

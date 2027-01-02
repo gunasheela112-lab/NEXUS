@@ -116,7 +116,9 @@ def test_dashboard_omits_sensitive_case_details(monkeypatch):
 
 def test_dashboard_reports_partial_source_coverage(monkeypatch):
     monkeypatch.setattr(dashboard, "prioritise_cross_layer_cases", lambda limit: _priorities())
-    monkeypatch.setattr(dashboard, "analyse_cross_layer_case_trends", lambda limit: {"available": False})
+    monkeypatch.setattr(
+        dashboard, "analyse_cross_layer_case_trends", lambda limit: {"available": False}
+    )
     monkeypatch.setattr(
         dashboard, "analyse_cross_layer_recommendation_outcomes", lambda limit: _outcomes()
     )

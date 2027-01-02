@@ -6,8 +6,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from app.api.network import router as network_router
 from app.api.external_anchor import router as external_anchor_router
+from app.api.network import router as network_router
 from app.core.config import settings
 from app.services.monitoring import start_monitoring_worker
 

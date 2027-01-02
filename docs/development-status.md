@@ -23,12 +23,19 @@ The detailed sections below preserve the implementation history and describe ind
 - Threat indicators and imported DNS/security evidence require source provenance and analyst validation.
 - External evidence anchoring depends on the configured provider and trust keys; local integrity verification is distinct from proof that an external event occurred.
 
+## Current API authorization boundary
+
+- Individual operator accounts, bearer sessions, and admin/analyst role checks are implemented for identity administration and selected evidence-anchor operations.
+- The broader `/api/v1/network/*` route group does not yet consistently enforce operator authentication. These endpoints must currently be treated as trusted-local-use only; an instance reachable by an untrusted client may expose network evidence and accept investigation-data changes.
+- Do not expose NEXUS on a public or untrusted network. The presence of operator login endpoints does not mean the entire API is authenticated.
+- The next security milestone is a route-by-route authorization design with explicit read/write roles, safe local-development behaviour, and regression tests for every protected route. Avoid a blanket change that silently breaks the dashboard or existing local workflows.
+
 ## Priority next milestones
 
-1. **Identity production hardening:** login rate limiting, password change/recovery, MFA or SSO integration, session-management controls, and user-attributed audit trails.
-2. **Collector and ingestion hardening:** documented schemas, strict input limits, source validation, replay/duplicate handling, and safe import paths for additional network/security telemetry.
-3. **Detection quality:** evaluate false positives with synthetic and lab datasets, improve confidence calibration, and preserve evidence provenance through every correlation stage.
-4. **Operational readiness:** deployment configuration, HTTPS and secret management, backups and retention, health/metrics visibility, and a documented recovery procedure.
+1. **Complete API authorization:** map read/write permissions across `/api/v1/network/*`, enforce operator identity consistently, and add unauthenticated/analyst/admin route tests.
+2. **Identity production hardening:** login rate limiting, password change/recovery, MFA or SSO integration, session-management controls, and user-attributed audit trails.
+3. **Collector and ingestion hardening:** documented schemas, strict input limits, source validation, replay/duplicate handling, and safe import paths for additional network/security telemetry.
+4. **Detection quality and operations:** evaluate false positives with synthetic/lab datasets; then address deployment, HTTPS/secrets, backups/retention, metrics, and recovery.
 
 Production exposure is not recommended until the outstanding security and operational controls are implemented and independently reviewed.
 

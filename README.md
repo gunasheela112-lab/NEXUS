@@ -80,7 +80,8 @@ GitHub Actions validates Python compilation and tests, runs Ruff, and audits Pyt
 - A responding IP address, open TCP port, DNS anomaly, or heuristic service label is an observation—not proof of device identity, vulnerability, compromise, or attack.
 - Threat indicators and DNS evidence must have a documented source and suitable context. Imported indicators are not automatically trustworthy.
 - Avoid collecting or committing real personal information, credentials, private keys, raw packet payloads, or identifying network data. Use synthetic fixtures in tests and documentation.
-- Do not expose the development server directly to the public internet. Production use requires additional authentication, rate limiting, HTTPS, secret management, access restrictions, backups, and operational review.
+- **Current API access boundary:** individual operator authentication and role checks protect the identity administration endpoints and selected evidence-anchor operations. The broader `/api/v1/network/*` API is not yet consistently protected by operator authentication. Treat it as trusted-local-use only; anyone who can reach an exposed instance may be able to read network evidence or submit/modify investigation data. Do not bind the service to a public or untrusted interface.
+- Do not expose the development server directly to the public internet. Before shared-network or production use, NEXUS needs complete route-level authorisation, rate limiting, HTTPS, secret management, access restrictions, backups, and operational review.
 
 ## Project status
 

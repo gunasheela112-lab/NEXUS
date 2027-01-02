@@ -408,11 +408,16 @@ def verify_external_anchor_end_to_end(
         "retention_mode": consistency.get("retention_mode"),
         "retention_until": consistency.get("retention_until"),
         "limitations": [
-            "A valid signature authenticates receipt content under the configured trusted public key.",
-            "This does not independently prove that the provider stored the object or enforced retention.",
-            "Provider identity depends on out-of-band verification of the public-key fingerprint.",
-            "Timestamp accuracy and retention enforcement require independent provider or trusted timestamp evidence.",
-            "The local SQLite key registry and its audit table are not tamper-proof against database administrators.",
+            "A valid signature authenticates receipt content under the configured "
+            "trusted public key.",
+            "This does not independently prove that the provider stored the object "
+            "or enforced retention.",
+            "Provider identity depends on out-of-band verification of the "
+            "public-key fingerprint.",
+            "Timestamp accuracy and retention enforcement require independent "
+            "provider or trusted timestamp evidence.",
+            "The local SQLite key registry and its audit table are not tamper-proof "
+            "against database administrators.",
             "No external provider API or network request is performed.",
         ],
     }

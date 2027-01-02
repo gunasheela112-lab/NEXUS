@@ -1,49 +1,87 @@
 # NEXUS
 
-**Network & Cybersecurity Intelligence Platform**
+**Integrated Network Reliability and Cybersecurity Intelligence Platform**
 
-NEXUS is a modular platform for observing network health, understanding connectivity, keeping monitoring history, and progressively adding evidence-based cybersecurity intelligence.
+NEXUS is a modular, evidence-oriented platform for understanding network health, observing authorised network changes, correlating security-relevant signals, and supporting structured investigations.
 
-## Current capabilities
+It combines network monitoring and cybersecurity investigation workflows in one extensible Python application. The project is under active development; capabilities and limitations are documented rather than presented as confirmed attack detection.
 
-- Read-only discovery of local network interfaces, IP addresses, and traffic counters.
-- TCP connectivity checks to configured public endpoints.
-- Timestamped SQLite snapshots of interface statistics.
-- Traffic-counter comparisons between the two latest snapshots.
-- A browser-based monitoring dashboard.
+## Current capability areas
 
-## Run NEXUS on Windows
+- **Network visibility:** local interface inventory, IPv4/IPv6 and link metadata, traffic counters, authorised private-subnet discovery, and historical observations.
+- **Reliability intelligence:** connectivity and health history, traffic comparisons, baselines, behavioural anomalies, performance/degradation indicators, and gateway/DNS context.
+- **Security intelligence:** heuristic service-exposure profiles, device-role hints, threat-indicator matching, DNS behaviour analysis, network/security event correlation, and investigation recommendations.
+- **Investigation workflow:** analyst signal reviews, network/DNS/cross-layer cases, activity history, prioritisation, outcome tracking, and consolidated reports.
+- **Evidence integrity:** source provenance, evidence-to-registry matching, local cryptographic integrity seals, and optional external evidence anchoring with receipt verification.
+- **Operator access:** one-time first-admin bootstrap, individual operator accounts, admin/analyst roles, opaque bearer sessions, logout/revocation, and account deactivation.
+- **Dashboard and API:** browser-based monitoring interface and FastAPI/OpenAPI documentation.
 
-Open Command Prompt in the project folder. The commands below assume the virtual environment is stored in `.venv`.
+See [Development Status](docs/development-status.md) for the implementation record and [Evidence Integrity](docs/evidence-integrity.md) for evidence-handling constraints.
+
+## Quick start — Windows 11
+
+NEXUS supports a local Python workflow and does not require Docker or WSL for the basic application.
+
+1. Install Python 3.12.
+2. Open Command Prompt in the NEXUS project directory.
+3. Create and activate a virtual environment:
 
 ```bat
+py -3.12 -m venv .venv
 .venv\Scripts\activate
-python -m pip install -r requirements-dev.txt
-uvicorn app.main:app --reload
 ```
 
-When the server reports that it is running, open these addresses in your browser:
+4. Install development dependencies and start the application:
+
+```bat
+python -m pip install --upgrade pip
+python -m pip install -r requirements-dev.txt
+python -m uvicorn app.main:app --reload
+```
+
+5. Open the local interface:
 
 - Dashboard: http://127.0.0.1:8000/dashboard
 - API documentation: http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/health
 
-Keep the Command Prompt window open while using the dashboard. Press `Ctrl+C` in that window to stop the server.
+Keep the terminal open while using NEXUS. Press `Ctrl+C` to stop the development server.
 
-## Save traffic history
+## Configuration
 
-Open the dashboard and select **Save snapshot**. Save at least two snapshots at different times to see traffic-counter differences. The local SQLite database is created under `data/nexus.db` by default.
+Copy `.env.example` as a reference for the available settings. The application does not automatically load a `.env` file; configure environment variables in your shell or deployment environment.
 
-## Run automated tests
+The local SQLite database defaults to `data/nexus.db`. You can override it with `NEXUS_DATABASE_PATH`.
+
+Periodic connectivity monitoring is disabled by default. To enable it for the current PowerShell session:
+
+```powershell
+$env:NEXUS_MONITORING_ENABLED = "true"
+$env:NEXUS_MONITORING_INTERVAL_SECONDS = "60"
+```
+
+The first operator administrator is created through the one-time identity bootstrap endpoint. Set a unique, high-entropy `NEXUS_IDENTITY_BOOTSTRAP_TOKEN` (at least 32 characters) in the environment before calling `POST /api/v1/identity/bootstrap`. Remove the bootstrap secret after initial setup. Never commit real credentials or private keys.
+
+## Tests and code quality
+
+Run the automated test suite and lint checks locally:
 
 ```bat
 python -m pytest -q
+python -m ruff check .
 ```
 
-## Safety and scope
+GitHub Actions validates Python compilation and tests, runs Ruff, and audits Python dependencies. Dependency updates should be merged only after their pull-request checks pass.
 
-The current monitoring features are read-only. NEXUS does not change network settings, block devices, or perform active network scanning. Only monitor networks you are authorised to observe. Traffic comparisons use operating-system counters; they do not represent packet-content inspection.
+## Safe-use boundaries
 
-## Development
+- Only run LAN discovery on networks and address ranges you are explicitly authorised to assess.
+- NEXUS is designed for observation and analyst support. It does not automatically block hosts or change network configuration.
+- A responding IP address, open TCP port, DNS anomaly, or heuristic service label is an observation—not proof of device identity, vulnerability, compromise, or attack.
+- Threat indicators and DNS evidence must have a documented source and suitable context. Imported indicators are not automatically trustworthy.
+- Avoid collecting or committing real personal information, credentials, private keys, raw packet payloads, or identifying network data. Use synthetic fixtures in tests and documentation.
+- Do not expose the development server directly to the public internet. Production use requires additional authentication, rate limiting, HTTPS, secret management, access restrictions, backups, and operational review.
 
-See [Development Status](docs/development-status.md) for the current implementation milestone and planned next steps.
+## Project status
+
+NEXUS is an evolving engineering project, not a certified security product or a replacement for a managed SIEM, NDR, vulnerability scanner, or incident-response team. Current limitations and future hardening work are recorded in [docs/development-status.md](docs/development-status.md).

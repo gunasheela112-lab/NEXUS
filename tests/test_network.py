@@ -264,3 +264,63 @@ def test_signal_review_summary_endpoint_rejects_out_of_range_limit() -> None:
             f"/api/v1/network/anomalies/quality/review-summary?limit={limit}"
         )
         assert response.status_code == 422
+
+
+
+def test_signal_review_endpoint_trims_valid_text_and_optional_notes(monkeypatch) -> None:
+    captured = {}
+
+    def record(entity, category, source, disposition, notes):
+        captured.update(
+            entity=entity, category=category, source=source,
+            disposition=disposition, notes=notes,
+        )
+        return {"id": 1, **captured}
+
+    monkeypatch.setattr(network, "record_signal_review", record)
+    response = client.post(
+        "/api/v1/network/anomalies/quality/reviews",
+        json={
+            "entity": "  192.0.2.20  ",
+            "category": "  new_host ",
+            "source": " authorised_discovery ",
+            "disposition": " expected_activity ",
+            "notes": "   ",
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured == {
+        "entity": "192.0.2.20",
+        "category": "new_host",
+        "source": "authorised_discovery",
+        "disposition": "expected_activity",
+        "notes": "",
+    }
+
+
+def test_signal_review_endpoint_rejects_blank_or_invalid_fields() -> None:
+    valid = {
+        "entity": "192.0.2.20",
+        "category": "new_host",
+        "source": "authorised_discovery",
+        "disposition": "expected_activity",
+        "notes": "",
+    }
+    invalid_payloads = []
+    for field in ("entity", "category", "source"):
+        invalid_payloads.append({**valid, field: "   "})
+    invalid_payloads.extend([
+        {**valid, "disposition": "ignore"},
+        {**valid, "entity": "x" * 201},
+        {**valid, "notes": "x" * 2001},
+        {**valid, "source": 123},
+        {**valid, "notes": None},
+    ])
+
+    for payload in invalid_payloads:
+        response = client.post(
+            "/api/v1/network/anomalies/quality/reviews",
+            json=payload,
+        )
+        assert response.status_code == 422

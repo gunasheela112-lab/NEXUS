@@ -12,6 +12,10 @@ from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.cross_layer_investigation import build_cross_layer_investigation
 from app.services.cross_layer_recommendations import build_cross_layer_recommendations
+from app.services.cross_layer_recommendation_reviews import (
+    get_cross_layer_recommendation_reviews,
+    record_cross_layer_recommendation_review,
+)
 from app.services.cross_layer_cases import (
     create_cross_layer_case,
     get_cross_layer_case_activity,
@@ -250,6 +254,15 @@ class CrossLayerCaseNoteRequest(BaseModel):
     """Append an analyst note to a cross-layer case."""
 
     note: str = Field(min_length=1, max_length=2000)
+
+
+class CrossLayerRecommendationReviewRequest(BaseModel):
+    """Record a manual verification outcome for one saved recommendation."""
+
+    recommendation_id: str = Field(min_length=1, max_length=120)
+    outcome: str = Field(min_length=1, max_length=40)
+    notes: str = Field(default="", max_length=2000)
+    evidence_after: list[dict[str, object]] = Field(default_factory=list, max_length=50)
 
 
 class NetworkBehaviourRequest(SecurityEventAnalysisRequest):
@@ -988,6 +1001,36 @@ def add_saved_cross_layer_case_activity(
 
 
 
+
+
+
+@router.get("/security/cross-layer-cases/{case_id}/recommendation-reviews")
+def get_saved_cross_layer_recommendation_reviews(case_id: int) -> dict[str, object]:
+    """Return analyst verification history for a saved cross-layer case."""
+    try:
+        return get_cross_layer_recommendation_reviews(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/security/cross-layer-cases/{case_id}/recommendation-reviews")
+def add_saved_cross_layer_recommendation_review(
+    case_id: int,
+    request: CrossLayerRecommendationReviewRequest,
+) -> dict[str, object]:
+    """Record a manual result and optional after-check evidence."""
+    try:
+        return record_cross_layer_recommendation_review(
+            case_id,
+            request.recommendation_id,
+            request.outcome,
+            request.notes,
+            request.evidence_after,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/security/cross-layer-investigation/recommendations")

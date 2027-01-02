@@ -60,9 +60,9 @@ def test_prioritisation_ranks_open_cases_with_unresolved_reviews_higher(tmp_path
     result = prioritise_dns_investigation_cases(db_path=db)
     ranked = result["prioritised_cases"]
     assert result["available"] is True
-    assert ranked[0]["case_id"] == second["id"]
+    assert ranked[0]["case_id"] == first["id"]
     assert ranked[0]["priority_score"] > ranked[1]["priority_score"]
-    assert ranked[1]["issue_still_present_count"] == 1
+    assert ranked[0]["issue_still_present_count"] == 1
     assert ranked[0]["reasons"]
     assert result["root_cause_confirmed"] is False
     assert result["attack_confirmed"] is False

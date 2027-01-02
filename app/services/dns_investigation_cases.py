@@ -452,6 +452,9 @@ def build_dns_investigation_case_report(
             "Review outcomes and after-check evidence are supplied by an analyst.",
             "NEXUS does not independently verify analyst statements or confirm root cause.",
             "A resolved status reflects the recorded review workflow, not proof of remediation.",
-            "The report does not execute checks, contact external services, or change infrastructure.",
+            (
+                "The report does not execute checks, contact external services, "
+                "or change infrastructure."
+            ),
         ],
     }

@@ -814,3 +814,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The API does not expose the snapshot contents, case title, notes, or entity identifiers.
 - SHA-256 detects changes only while the manifest remains trustworthy; both manifest and snapshot are in the same local database, with no external signature or tamper-proof storage. It does not prove observation authenticity or accuracy.
 - Existing cases are not retroactively assigned manifests. Synthetic tests cover matching hashes, changed snapshots, append-only manifest guards, legacy cases, and API behaviour.
+
+
+## Cross-layer evidence collection provenance
+
+- Cross-layer evidence items now record the NEXUS collection method, processing timestamp, source identity category, and source-record reference availability.
+- Provenance distinguishes saved DNS metadata, authorised discovery comparisons, service-exposure derivation, saved health alerts, and caller-supplied structured security events.
+- Source authenticity is explicitly `not_verified`; record integrity is `not_checked`.
+- Observation timestamps are distinguished from collection timestamps. A collection timestamp records when NEXUS assembled the evidence, not necessarily when the underlying event occurred.
+- The collection batch reports the number of evidence items with provenance metadata.
+- Provenance metadata is included in correlated evidence and saved investigation snapshots without adding user/device identifiers.
+- This is traceability metadata, not source authentication, a digital signature, or proof that original observations are accurate. Caller-supplied security events remain in-memory only.
+- Synthetic tests verify provenance fields for saved metadata and supplied security-event evidence.

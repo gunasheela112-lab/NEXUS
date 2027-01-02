@@ -79,6 +79,85 @@ def _detect_explicit_observation_conflicts(
     return conflicts
 
 
+def _assess_observation_quality(
+    correlations: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Summarise timestamp coverage and repeated labels without scoring trust."""
+    observations = [
+        item
+        for correlation in correlations
+        for item in correlation.get("evidence", [])
+        if isinstance(item, dict)
+    ]
+    timestamped = 0
+    valid_timestamps = 0
+    timestamp_values = []
+    identity_counts: dict[tuple[str, str, str], int] = {}
+    for item in observations:
+        timestamp = item.get("timestamp")
+        source = item.get("source")
+        signal = item.get("signal")
+        if isinstance(timestamp, str) and timestamp.strip():
+            timestamped += 1
+            try:
+                parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            except ValueError:
+                parsed = None
+            if parsed is not None:
+                valid_timestamps += 1
+                timestamp_values.append(parsed)
+        if isinstance(source, str) and isinstance(signal, str):
+            key = (source, signal, str(timestamp or ""))
+            identity_counts[key] = identity_counts.get(key, 0) + 1
+
+    repeated_groups = sum(count > 1 for count in identity_counts.values())
+    repeated_observations = sum(
+        count - 1 for count in identity_counts.values() if count > 1
+    )
+    total = len(observations)
+    if total == 0:
+        timestamp_status = "not_assessable"
+    elif valid_timestamps == total:
+        timestamp_status = "complete"
+    elif valid_timestamps:
+        timestamp_status = "partial"
+    else:
+        timestamp_status = "missing_or_invalid"
+
+    return {
+        "observation_count": total,
+        "timestamp_quality": {
+            "status": timestamp_status,
+            "timestamped_count": timestamped,
+            "valid_timestamp_count": valid_timestamps,
+            "missing_or_invalid_count": total - valid_timestamps,
+        },
+        "repetition": {
+            "repeated_label_groups": repeated_groups,
+            "additional_repeated_observations": repeated_observations,
+            "interpretation": (
+                "Repeated source/signal/timestamp labels may reflect duplicate "
+                "collection or repeated reporting; they are not independent evidence."
+            ),
+        },
+        "source_reliability": {
+            "status": "not_assessed",
+            "reason": (
+                "Saved snapshots do not contain validated source-authenticity, "
+                "integrity, or calibration metadata."
+            ),
+        },
+        "time_span": (
+            {
+                "seconds": int(
+                    (max(timestamp_values) - min(timestamp_values)).total_seconds()
+                )
+            }
+            if len(timestamp_values) >= 2 else None
+        ),
+    }
+
+
 def assess_cross_layer_evidence_quality(
     limit: int = 100,
     db_path: str | Path | None = None,
@@ -143,6 +222,7 @@ def assess_cross_layer_evidence_quality(
             if len(distinct_sources) >= 2:
                 multi_source += 1
         detected_conflicts = _detect_explicit_observation_conflicts(correlations)
+        observation_quality = _assess_observation_quality(correlations)
         if detected_conflicts:
             conflict_case_count += 1
             conflict_total += len(detected_conflicts)
@@ -166,6 +246,7 @@ def assess_cross_layer_evidence_quality(
                 "observed" if multi_source else
                 "not_observed" if correlation_count else "not_assessable"
             ),
+            "observation_quality": observation_quality,
             "conflicting_observations": {
                 "status": (
                     "potential_conflict_needs_review"
@@ -203,7 +284,11 @@ def assess_cross_layer_evidence_quality(
                 "verification or proof that observations describe the same event."
             ),
             "confidence": (
-                "No numeric confidence or attack probability is calculated."
+                "No numeric confidence or attack probability is calculated. Timestamp "
+                "coverage and repeated labels describe data quality only."
+            ),
+            "source_reliability": (
+                "Not assessed: source authenticity and integrity metadata are unavailable."
             ),
             "conflicts": (
                 "Only explicit observation_key/value fields with timestamps from at "
@@ -220,6 +305,9 @@ def assess_cross_layer_evidence_quality(
             "Potential conflicts are detected only when explicit comparable values and "
             "timestamps are present; older snapshots may not contain these fields.",
             "A 15-minute comparison window is a triage heuristic, not a protocol rule.",
+            "Repeated source/signal/timestamp labels may be duplicate collection, not "
+            "independent corroboration.",
+            "Timestamp presence does not prove clock synchronisation or timestamp accuracy.",
             "The response omits entity identifiers, case titles, notes, and evidence payloads.",
             "Only saved snapshots are analysed; no live checks or infrastructure changes occur.",
         ],

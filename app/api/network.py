@@ -44,6 +44,7 @@ from app.services.network import get_network_interfaces
 from app.services.network_behaviour import build_network_behaviour_intelligence
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
+from app.services.infrastructure_intelligence import build_infrastructure_intelligence
 from app.services.network_integrity import analyse_network_integrity
 from app.services.network_degradation import analyse_network_degradation
 from app.services.root_cause import analyse_root_causes
@@ -588,6 +589,15 @@ def get_investigation_assistant(
 ) -> dict[str, object]:
     """Return unified analyst guidance without executing checks or changing cases."""
     return build_investigation_assistant(limit=limit)
+
+
+@router.get("/infrastructure/intelligence")
+def get_infrastructure_intelligence(
+    domain: str = Query(default="example.com", min_length=1, max_length=253),
+    history_limit: int = Query(default=50, ge=1, le=200),
+) -> dict[str, object]:
+    """Return bounded, read-only gateway and infrastructure health intelligence."""
+    return build_infrastructure_intelligence(domain=domain, history_limit=history_limit)
 
 
 @router.get("/security/incidents")

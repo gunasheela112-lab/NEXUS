@@ -102,12 +102,24 @@ def build_device_intelligence(
         "devices": devices,
         "events": events,
         "count": len(devices),
-        "method": "Local inventory history and offline IEEE MA-L/MA-M/MA-S registry lookup when configured.",
+        "method": (
+            "Local inventory history and offline IEEE MA-L/MA-M/MA-S "
+            "registry lookup when configured."
+        ),
         "limitations": [
             "A MAC address can be randomised, changed, spoofed, or shared by virtual interfaces.",
-            "Vendor lookup identifies the registered address-block assignee, not the physical device model, owner, or identity.",
-            "Locally administered and multicast MAC addresses are not assigned a vendor by this lookup.",
-            "The local registry may be incomplete or outdated; an unresolved result is not evidence of an unregistered device.",
+            (
+                "Vendor lookup identifies the registered address-block assignee, not the "
+                "physical device model, owner, or identity."
+            ),
+            (
+                "Locally administered and multicast MAC addresses are not assigned a "
+                "vendor by this lookup."
+            ),
+            (
+                "The local registry may be incomplete or outdated; an unresolved result "
+                "is not evidence of an unregistered device."
+            ),
             "Only recorded inventory scans are compared; missed scans can hide changes.",
             "No MAC addresses are sent to external lookup services.",
         ],

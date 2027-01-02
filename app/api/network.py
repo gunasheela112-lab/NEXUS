@@ -12,6 +12,7 @@ from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.cross_layer_investigation import build_cross_layer_investigation
 from app.services.cross_layer_recommendations import build_cross_layer_recommendations
+from app.services.cross_layer_case_reports import build_cross_layer_case_report
 from app.services.cross_layer_recommendation_reviews import (
     get_cross_layer_recommendation_reviews,
     record_cross_layer_recommendation_review,
@@ -1002,6 +1003,15 @@ def add_saved_cross_layer_case_activity(
 
 
 
+
+
+@router.get("/security/cross-layer-cases/{case_id}/consolidated-report")
+def get_consolidated_cross_layer_case_report(case_id: int) -> dict[str, object]:
+    """Return evidence, recommendations, analyst verification, and case activity."""
+    try:
+        return build_cross_layer_case_report(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/security/cross-layer-cases/{case_id}/recommendation-reviews")

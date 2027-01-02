@@ -12,6 +12,7 @@ from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.correlation import build_correlation_analysis
 from app.services.dns_reliability import analyse_dns_resolver_reliability
+from app.services.dns_diagnosis import diagnose_dns_failures
 from app.services.dns_intelligence import (
     analyse_dns_intelligence,
     get_dns_query_history,
@@ -549,6 +550,21 @@ def import_dns_query_events(request: DNSQueryImportRequest) -> dict[str, object]
     """Store bounded DNS query metadata supplied by an authorised operator."""
     try:
         return record_dns_query_events(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/dns/diagnosis")
+def get_dns_failure_diagnosis(
+    limit: int = Query(default=500, ge=1, le=500),
+    window_seconds: int = Query(default=3600, ge=60, le=86400),
+) -> dict[str, object]:
+    """Classify likely DNS failure patterns from imported query metadata."""
+    try:
+        return diagnose_dns_failures(
+            limit=limit,
+            window_seconds=window_seconds,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

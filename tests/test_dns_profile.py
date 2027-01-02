@@ -34,7 +34,11 @@ def test_profiles_query_types_domains_and_resolvers(tmp_path):
     assert result["query_types"][0]["value"] == "A"
     assert result["top_domains"][0]["value"] == "alpha.example.test"
     assert result["nxdomain_domains"][0]["value"] == "beta.example.test"
-    failing = next(item for item in result["resolver_activity"] if item["resolver_ip"] == "192.0.2.54")
+    failing = next(
+        item
+        for item in result["resolver_activity"]
+        if item["resolver_ip"] == "192.0.2.54"
+    )
     assert failing["error_count"] == 1
     assert failing["error_rate_percent"] == 50.0
 

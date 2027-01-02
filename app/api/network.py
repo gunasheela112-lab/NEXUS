@@ -3,7 +3,7 @@
 # ruff: noqa: I001
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.services.alerts import evaluate_health_alerts, get_alert_history
 from app.services.anomalies import build_behavioural_anomalies
@@ -57,7 +57,11 @@ from app.services.investigation_assistant import build_investigation_assistant
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.signal_quality import build_signal_quality_report
-from app.services.signal_reviews import get_signal_review_history, record_signal_review
+from app.services.signal_reviews import (
+    ALLOWED_DISPOSITIONS,
+    get_signal_review_history,
+    record_signal_review,
+)
 from app.services.signal_review_intelligence import build_review_aware_signal_report
 from app.services.signal_review_summary import build_signal_review_summary
 from app.services.security_assessment import assess_network_events
@@ -107,8 +111,22 @@ class AnomalySignalReviewRequest(BaseModel):
     entity: str = Field(min_length=1, max_length=200)
     category: str = Field(min_length=1, max_length=200)
     source: str = Field(min_length=1, max_length=200)
-    disposition: str
+    disposition: str = Field(min_length=1, max_length=40)
     notes: str = Field(default="", max_length=2000)
+
+    @field_validator("entity", "category", "source", "disposition", "notes", mode="before")
+    @classmethod
+    def trim_review_text(cls, value: object) -> object:
+        """Trim surrounding whitespace while leaving type checks to Pydantic."""
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("disposition")
+    @classmethod
+    def validate_review_disposition(cls, value: str) -> str:
+        """Accept only the documented analyst review labels."""
+        if value not in ALLOWED_DISPOSITIONS:
+            raise ValueError("Unsupported analyst review disposition.")
+        return value
 
 
 class InvestigationCaseNoteRequest(BaseModel):

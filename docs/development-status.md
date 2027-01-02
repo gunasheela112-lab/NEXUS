@@ -802,3 +802,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - No numeric confidence score or attack probability is generated.
 - Timestamp parsing normalises timezone-aware and timezone-naive values to UTC for comparison; naive timestamps are assumed UTC only for consistent arithmetic, not verified clock truth.
 - Added synthetic tests for partial timestamp coverage, repeated observations, and mixed timestamp formats.
+
+
+## Cross-layer case provenance and snapshot integrity
+
+- New cross-layer cases now receive a local SHA-256 manifest at capture time, stored transactionally with the case.
+- The manifest records the canonical snapshot digest, hash algorithm/version, capture timestamp, evidence count, and non-identifying source categories.
+- Added append-only SQLite triggers for provenance manifest rows.
+- Added `GET /api/v1/network/security/cross-layer-cases/{case_id}/provenance` to compare the current saved snapshot with its original digest.
+- Verification returns `integrity_match`, `integrity_mismatch`, or `provenance_unavailable` for legacy cases without a manifest.
+- The API does not expose the snapshot contents, case title, notes, or entity identifiers.
+- SHA-256 detects changes only while the manifest remains trustworthy; both manifest and snapshot are in the same local database, with no external signature or tamper-proof storage. It does not prove observation authenticity or accuracy.
+- Existing cases are not retroactively assigned manifests. Synthetic tests cover matching hashes, changed snapshots, append-only manifest guards, legacy cases, and API behaviour.

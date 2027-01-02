@@ -656,3 +656,59 @@ def test_cross_layer_investigation_rejects_oversized_event_batch():
         json={"events": [{}] * 501},
     )
     assert response.status_code == 422
+
+
+
+def test_cross_layer_case_management_endpoints(monkeypatch):
+    snapshot = {"available": True, "evidence_count": 3, "correlation_count": 1}
+    created = {"id": 9, "title": "Synthetic case", "status": "open"}
+    listed = {"cases": [created], "count": 1}
+    report = {"available": True, "case": created, "snapshot": snapshot}
+    activity = {"case_id": 9, "count": 1, "activities": []}
+    monkeypatch.setattr(network, "build_cross_layer_investigation", lambda events: snapshot)
+    monkeypatch.setattr(network, "create_cross_layer_case", lambda *args: created)
+    monkeypatch.setattr(network, "list_cross_layer_cases", lambda: listed)
+    monkeypatch.setattr(network, "get_cross_layer_case_report", lambda case_id: report)
+    monkeypatch.setattr(
+        network, "update_cross_layer_case_status",
+        lambda case_id, status: {"id": case_id, "status": status},
+    )
+    monkeypatch.setattr(network, "get_cross_layer_case_activity", lambda case_id: activity)
+    monkeypatch.setattr(
+        network, "record_cross_layer_case_activity",
+        lambda case_id, detail: {"case_id": case_id, "detail": detail},
+    )
+    response = client.post(
+        "/api/v1/network/security/cross-layer-cases",
+        json={"title": "Synthetic case", "notes": "", "events": []},
+    )
+    assert response.status_code == 200
+    assert response.json() == created
+    assert client.get("/api/v1/network/security/cross-layer-cases").json() == listed
+    assert client.get(
+        "/api/v1/network/security/cross-layer-cases/9/report"
+    ).json() == report
+    assert client.patch(
+        "/api/v1/network/security/cross-layer-cases/9",
+        json={"status": "acknowledged"},
+    ).json() == {"id": 9, "status": "acknowledged"}
+    assert client.get(
+        "/api/v1/network/security/cross-layer-cases/9/activity"
+    ).json() == activity
+    assert client.post(
+        "/api/v1/network/security/cross-layer-cases/9/activity",
+        json={"note": "Reviewed synthetic evidence."},
+    ).json() == {"case_id": 9, "detail": "Reviewed synthetic evidence."}
+
+
+def test_cross_layer_case_endpoints_validate_bounds():
+    response = client.post(
+        "/api/v1/network/security/cross-layer-cases",
+        json={"title": "x" * 121, "events": []},
+    )
+    assert response.status_code == 422
+    response = client.patch(
+        "/api/v1/network/security/cross-layer-cases/9",
+        json={"status": "invalid"},
+    )
+    assert response.status_code == 400

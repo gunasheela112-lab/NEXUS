@@ -148,3 +148,37 @@ private keys. The audit triggers are not tamper-proof against an administrator
 who can modify the SQLite database or schema. Activation is an operator
 attestation that the key fingerprint was checked out-of-band; it is not an
 independent certificate authority or automatic proof of provider identity.
+
+
+## End-to-end external anchor verification
+
+Use `verify_external_anchor_end_to_end(case_id, receipt, db_path=None)` when
+an operator retrieves a receipt from an independently administered archive.
+The function combines the three required checks in order:
+
+1. **Local provenance:** the current saved case snapshot must still match its
+   local provenance manifest.
+2. **Receipt consistency:** the receipt must have the supported format and
+   required metadata, and its payload SHA-256 must match the exact digest-only
+   anchor package generated for the current case.
+3. **Trusted signature:** the receipt's Ed25519 signature must verify using an
+   active, currently valid public key in the operator-managed registry.
+
+The result distinguishes:
+
+- `local_integrity_not_verified`: local snapshot provenance is unavailable or
+  does not match.
+- `receipt_inconsistent`: receipt fields or payload digest do not match.
+- `receipt_consistent_signature_unverified`: local provenance and digest
+  consistency pass, but no trusted valid signature was established.
+- `external_anchor_verified`: all three checks pass.
+
+Only the last status sets `external_anchor_verified` to true. A valid signature
+alone is not enough, and a matching digest alone is not enough.
+
+This result means the receipt content is signed by the key that an operator
+approved out-of-band and that it describes the expected anchor payload. It
+still does not independently prove the provider physically retained the object,
+enforced immutability, or supplied an accurate timestamp. Those claims require
+provider-specific authenticated integration or independent audit evidence.
+No external network request or storage operation is performed by this function.

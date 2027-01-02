@@ -2,11 +2,12 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from app.core.auth import require_anchor_role
+from app.core.login_throttle import begin_login_attempt, clear_login_failures
 from app.services.operator_identity import (
     bootstrap_first_admin,
     create_operator_account,
@@ -56,12 +57,15 @@ def bootstrap_identity(request: BootstrapRequest) -> dict[str, object]:
 
 
 @router.post("/login")
-def login(request: LoginRequest) -> dict[str, object]:
-    """Create an eight-hour opaque bearer session after password verification."""
+def login(request: LoginRequest, http_request: Request) -> dict[str, object]:
+    """Create an eight-hour bearer session with source-based abuse throttling."""
+    source_key = begin_login_attempt(http_request)
     try:
-        return login_operator(request.username, request.password)
+        result = login_operator(request.username, request.password)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail="Invalid username or password.") from exc
+    clear_login_failures(source_key)
+    return result
 
 
 @router.post("/logout")

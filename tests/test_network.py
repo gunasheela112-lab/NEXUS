@@ -324,3 +324,26 @@ def test_signal_review_endpoint_rejects_blank_or_invalid_fields() -> None:
             json=payload,
         )
         assert response.status_code == 422
+
+
+
+def test_infrastructure_history_endpoints(monkeypatch):
+    report = {"gateway_configuration": {"default_gateway": "192.0.2.1"}}
+    saved = {"id": 1, "changes": [], "change_count": 0}
+    history = {"available": True, "assessments": [saved], "count": 1}
+    monkeypatch.setattr(network, "build_infrastructure_intelligence", lambda domain: report)
+    monkeypatch.setattr(network, "record_infrastructure_assessment", lambda value: saved)
+    monkeypatch.setattr(network, "get_infrastructure_assessment_history", lambda limit: history)
+
+    response = client.post("/api/v1/network/infrastructure/intelligence/history")
+    assert response.status_code == 200
+    assert response.json() == saved
+
+    response = client.get("/api/v1/network/infrastructure/intelligence/history?limit=5")
+    assert response.status_code == 200
+    assert response.json() == history
+
+
+def test_infrastructure_history_rejects_invalid_limit():
+    response = client.get("/api/v1/network/infrastructure/intelligence/history?limit=0")
+    assert response.status_code == 422

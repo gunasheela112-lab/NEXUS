@@ -826,3 +826,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Provenance metadata is included in correlated evidence and saved investigation snapshots without adding user/device identifiers.
 - This is traceability metadata, not source authentication, a digital signature, or proof that original observations are accurate. Caller-supplied security events remain in-memory only.
 - Synthetic tests verify provenance fields for saved metadata and supplied security-event evidence.
+
+
+## Evidence source verification framework
+
+- Added a conservative source-verification policy for cross-layer evidence categories.
+- Distinguishes application-record evidence, derived evidence, caller-supplied security events, and unsupported source categories.
+- Every known source remains `not_verified`; unknown categories are `unsupported_source`.
+- No category is automatically trusted. Identity verification, record-integrity verification, and trusted-source configuration are not yet available.
+- Cross-layer evidence now carries an explicit source-verification assessment, and the investigation response includes a privacy-conscious summary grouped by source class and verification status.
+- Summary output omits entity identifiers and evidence payloads; it reports zero verified items until actual verification mechanisms exist.
+- Synthetic tests cover known categories, caller-supplied events, unsupported sources, empty input, and entity omission.

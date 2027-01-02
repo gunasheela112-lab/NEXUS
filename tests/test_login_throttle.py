@@ -41,7 +41,7 @@ def test_login_is_throttled_after_five_failed_attempts(monkeypatch, tmp_path):
     )
     assert limited.status_code == 429
     assert int(limited.headers["Retry-After"]) > 0
-    assert "Too many failed" in limited.json()["detail"]
+    assert "Too many sign-in attempts" in limited.json()["detail"]
     reset_login_throttle()
 
 

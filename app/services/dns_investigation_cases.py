@@ -356,3 +356,102 @@ def get_dns_recommendation_reviews(
         item["evidence_after"] = json.loads(item.pop("evidence_after_json"))
         reviews.append(item)
     return {"case_id": case_id, "count": len(reviews), "reviews": reviews}
+
+
+def build_dns_investigation_case_report(
+    case_id: int,
+    db_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Build a consolidated report from one saved DNS case and its review history."""
+    path = _path(db_path)
+    if not path.exists():
+        raise LookupError("DNS investigation case was not found.")
+    with sqlite3.connect(path) as connection:
+        _ensure(connection)
+        connection.row_factory = sqlite3.Row
+        case_row = connection.execute(
+            """SELECT id, title, notes, status, created_at, updated_at,
+            evidence_json, recommendations_json
+            FROM dns_investigation_cases WHERE id = ?""",
+            (case_id,),
+        ).fetchone()
+        if case_row is None:
+            raise LookupError("DNS investigation case was not found.")
+        review_rows = connection.execute(
+            """SELECT id, recommendation_id, outcome, notes,
+            evidence_after_json, recorded_at
+            FROM dns_case_recommendation_reviews WHERE case_id = ? ORDER BY id""",
+            (case_id,),
+        ).fetchall()
+        activity_rows = connection.execute(
+            """SELECT id, activity_type, detail, created_at
+            FROM dns_investigation_case_activity WHERE case_id = ? ORDER BY id""",
+            (case_id,),
+        ).fetchall()
+
+    case = dict(case_row)
+    evidence = json.loads(case.pop("evidence_json"))
+    recommendation_snapshot = json.loads(case.pop("recommendations_json"))
+    recommendations = recommendation_snapshot.get("recommendations", [])
+    reviews = []
+    latest_by_recommendation = {}
+    for row in review_rows:
+        item = dict(row)
+        item["evidence_after"] = json.loads(item.pop("evidence_after_json"))
+        reviews.append(item)
+        latest_by_recommendation[item["recommendation_id"]] = item
+
+    recommendation_results = []
+    for recommendation in recommendations:
+        latest = latest_by_recommendation.get(recommendation["id"])
+        recommendation_results.append(
+            {
+                "recommendation": recommendation,
+                "latest_review": latest,
+                "review_count": sum(
+                    review["recommendation_id"] == recommendation["id"]
+                    for review in reviews
+                ),
+                "verification_status": (
+                    "completed"
+                    if latest and latest["outcome"] in {"issue_resolved", "no_issue_found"}
+                    else "pending_or_inconclusive"
+                ),
+            }
+        )
+
+    completed_count = sum(
+        item["verification_status"] == "completed"
+        for item in recommendation_results
+    )
+    outcome_counts = {}
+    for review in reviews:
+        outcome = review["outcome"]
+        outcome_counts[outcome] = outcome_counts.get(outcome, 0) + 1
+
+    return {
+        "available": True,
+        "report_type": "dns_investigation_case",
+        "generated_at": datetime.now(UTC).isoformat(),
+        "case": case,
+        "evidence_snapshot": evidence,
+        "recommendation_summary": {
+            "total": len(recommendation_results),
+            "verified_complete": completed_count,
+            "pending_or_inconclusive": len(recommendation_results) - completed_count,
+            "items": recommendation_results,
+        },
+        "review_summary": {
+            "total_reviews": len(reviews),
+            "outcome_counts": outcome_counts,
+            "reviews": reviews,
+        },
+        "activity_timeline": [dict(row) for row in activity_rows],
+        "limitations": [
+            "The report uses the evidence and recommendations saved when the case was created.",
+            "Review outcomes and after-check evidence are supplied by an analyst.",
+            "NEXUS does not independently verify analyst statements or confirm root cause.",
+            "A resolved status reflects the recorded review workflow, not proof of remediation.",
+            "The report does not execute checks, contact external services, or change infrastructure.",
+        ],
+    }

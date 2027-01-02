@@ -10,8 +10,8 @@ from app.services.external_evidence_anchor import verify_external_anchor_end_to_
 from app.services.trusted_external_anchor_keys import (
     list_external_anchor_public_keys,
     register_external_anchor_public_key,
-    revoke_external_anchor_public_key,
     review_external_anchor_public_key,
+    revoke_external_anchor_public_key,
 )
 
 router = APIRouter(prefix="/api/v1/security/external-anchors", tags=["External Evidence Anchors"])

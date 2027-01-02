@@ -10,6 +10,7 @@ from app.services.anomalies import build_behavioural_anomalies
 from app.services.baselines import analyse_network_baselines
 from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
+from app.services.cross_layer_investigation import build_cross_layer_investigation
 from app.services.correlation import build_correlation_analysis
 from app.services.dns_reliability import analyse_dns_resolver_reliability
 from app.services.dns_diagnosis import diagnose_dns_failures
@@ -208,6 +209,15 @@ class SecurityEventAnalysisRequest(BaseModel):
     """A bounded batch of structured security events supplied for analysis."""
 
     events: list[dict[str, object]] = Field(min_length=1, max_length=500)
+
+
+
+
+
+class CrossLayerInvestigationRequest(BaseModel):
+    """Optional, bounded security-event metadata for a unified investigation."""
+
+    events: list[dict[str, object]] = Field(default_factory=list, max_length=500)
 
 
 class NetworkBehaviourRequest(SecurityEventAnalysisRequest):
@@ -871,6 +881,20 @@ def correlate_supplied_security_events(
     """Correlate supplied security events with recent DNS metadata without retaining them."""
     try:
         return correlate_security_events_with_dns(request.events)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+
+
+@router.post("/security/cross-layer-investigation")
+def create_cross_layer_investigation(
+    request: CrossLayerInvestigationRequest,
+) -> dict[str, object]:
+    """Join saved network evidence with optional supplied security-event metadata."""
+    try:
+        return build_cross_layer_investigation(request.events)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

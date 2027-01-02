@@ -5,13 +5,13 @@ import sqlite3
 
 import pytest
 
+from app.services.dns_case_prioritisation import prioritise_dns_investigation_cases
 from app.services.dns_intelligence import record_dns_query_events
 from app.services.dns_investigation_cases import (
     create_dns_investigation_case,
     list_dns_investigation_cases,
     record_dns_recommendation_review,
 )
-from app.services.dns_case_prioritisation import prioritise_dns_investigation_cases
 
 
 def _seed_dns(path):

@@ -1,14 +1,20 @@
 """Tests for descriptive analyst review summaries."""
 
-from app.services.signal_reviews import record_signal_review
 from app.services.signal_review_summary import build_signal_review_summary
+from app.services.signal_reviews import record_signal_review
 
 
 def test_summary_counts_dispositions_and_categories(tmp_path):
     database = tmp_path / "nexus.db"
-    record_signal_review("192.0.2.10", "new_host", "discovery", "expected_activity", db_path=database)
-    record_signal_review("192.0.2.10", "new_host", "discovery", "needs_investigation", db_path=database)
-    record_signal_review("192.0.2.20", "port_change", "discovery", "false_positive", db_path=database)
+    record_signal_review(
+        "192.0.2.10", "new_host", "discovery", "expected_activity", db_path=database
+    )
+    record_signal_review(
+        "192.0.2.10", "new_host", "discovery", "needs_investigation", db_path=database
+    )
+    record_signal_review(
+        "192.0.2.20", "port_change", "discovery", "false_positive", db_path=database
+    )
 
     summary = build_signal_review_summary(db_path=str(database))
 

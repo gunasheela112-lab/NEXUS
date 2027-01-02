@@ -5,9 +5,12 @@
 import json
 import os
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+
+CONFLICT_WINDOW_SECONDS = 900
 
 EXPECTED_SOURCES = (
     "dns_answer",
@@ -20,6 +23,60 @@ EXPECTED_SOURCES = (
 
 def _database_path(db_path: str | Path | None = None) -> Path:
     return Path(db_path or os.getenv("NEXUS_DATABASE_PATH", "data/nexus.db"))
+
+
+def _detect_explicit_observation_conflicts(
+    correlations: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Flag differing values for the same explicit field across sources and time."""
+    conflicts = []
+    for correlation in correlations:
+        evidence = correlation.get("evidence", [])
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for item in evidence:
+            key = item.get("observation_key")
+            value = item.get("observation_value")
+            timestamp = item.get("timestamp")
+            source = item.get("source")
+            if (
+                isinstance(key, str) and key.strip()
+                and isinstance(value, (str, int, float, bool))
+                and isinstance(timestamp, str)
+                and isinstance(source, str) and source in EXPECTED_SOURCES
+            ):
+                try:
+                    observed_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+                except ValueError:
+                    continue
+                grouped.setdefault(key.strip(), []).append({
+                    "value": str(value).strip().casefold(),
+                    "source": source,
+                    "timestamp": observed_at,
+                })
+
+        for key, observations in grouped.items():
+            distinct_values = {item["value"] for item in observations}
+            distinct_sources = {item["source"] for item in observations}
+            times = [item["timestamp"] for item in observations]
+            if (
+                len(distinct_values) < 2
+                or len(distinct_sources) < 2
+                or (max(times) - min(times)).total_seconds() > CONFLICT_WINDOW_SECONDS
+            ):
+                continue
+            conflicts.append({
+                "observation_key": key,
+                "source_categories": sorted(distinct_sources),
+                "observation_count": len(observations),
+                "time_window_seconds": int((max(times) - min(times)).total_seconds()),
+                "status": "potential_conflict_needs_review",
+                "interpretation": (
+                    "Different sources reported different values for the same explicit "
+                    "field within the comparison window. Validate timing, scope, and "
+                    "source reliability before deciding whether this is a true conflict."
+                ),
+            })
+    return conflicts
 
 
 def assess_cross_layer_evidence_quality(
@@ -56,6 +113,8 @@ def assess_cross_layer_evidence_quality(
     agreement_case_count = 0
     correlation_total = 0
     multi_source_correlation_total = 0
+    conflict_case_count = 0
+    conflict_total = 0
     for row in rows:
         snapshot = json.loads(row["snapshot_json"])
         source_counts = snapshot.get("source_counts", {})
@@ -83,6 +142,10 @@ def assess_cross_layer_evidence_quality(
             }
             if len(distinct_sources) >= 2:
                 multi_source += 1
+        detected_conflicts = _detect_explicit_observation_conflicts(correlations)
+        if detected_conflicts:
+            conflict_case_count += 1
+            conflict_total += len(detected_conflicts)
         correlation_count = len(correlations)
         if multi_source:
             agreement_case_count += 1
@@ -104,11 +167,9 @@ def assess_cross_layer_evidence_quality(
                 "not_observed" if correlation_count else "not_assessable"
             ),
             "conflicting_observations": {
-                "status": "not_assessed",
-                "reason": (
-                    "Saved case snapshots do not contain a validated contradiction "
-                    "model for comparing opposing observations."
-                ),
+                "status": "potential_conflict_needs_review" if detected_conflicts else "not_observed_or_not_assessable",
+                "conflict_count": len(detected_conflicts),
+                "items": detected_conflicts,
             },
         })
 
@@ -121,6 +182,8 @@ def assess_cross_layer_evidence_quality(
             "cases_with_multi_source_agreement": agreement_case_count,
             "correlation_count": correlation_total,
             "multi_source_correlation_count": multi_source_correlation_total,
+            "cases_with_potential_conflicts": conflict_case_count,
+            "potential_conflict_count": conflict_total,
         },
         "case_assessments": assessments,
         "method": (
@@ -140,8 +203,9 @@ def assess_cross_layer_evidence_quality(
                 "No numeric confidence or attack probability is calculated."
             ),
             "conflicts": (
-                "Contradictory observations are not assessed because the saved evidence "
-                "model does not define validated opposing-signal pairs."
+                "Only explicit observation_key/value fields with timestamps from at "
+                "least two known sources are compared within a 15-minute window. "
+                "Different values are review flags, not proof of contradiction."
             ),
         },
         "limitations": [
@@ -150,6 +214,9 @@ def assess_cross_layer_evidence_quality(
             "IP-based correlation can be ambiguous because of NAT, proxies, CDNs, "
             "and address reuse.",
             "Evidence volume is not evidence reliability.",
+            "Potential conflicts are detected only when explicit comparable values and "
+            "timestamps are present; older snapshots may not contain these fields.",
+            "A 15-minute comparison window is a triage heuristic, not a protocol rule.",
             "The response omits entity identifiers, case titles, notes, and evidence payloads.",
             "Only saved snapshots are analysed; no live checks or infrastructure changes occur.",
         ],
@@ -171,6 +238,10 @@ def _empty_result(limit: int) -> dict[str, Any]:
             "multi_source_correlation_count": 0,
         },
         "case_assessments": [],
+        "summary": {
+            "cases_with_potential_conflicts": 0,
+            "potential_conflict_count": 0,
+        },
         "method": "At least one saved cross-layer case is required for evidence assessment.",
         "root_cause_confirmed": False,
         "attack_confirmed": False,

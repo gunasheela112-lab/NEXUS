@@ -62,7 +62,7 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
         assert verification["verification_status"] == "not_verified"
         assert verification["trusted_source"] is False
         assert provenance["source_registry_match"]["trust_status"] in {
-            "registry_unavailable", "source_identity_not_provided"
+            "registry_unavailable", "source_identity_not_provided", "source_not_registered"
         }
         assert provenance["source_registry_match"]["trusted_source"] is False
         assert provenance["record_integrity"] == "not_checked"

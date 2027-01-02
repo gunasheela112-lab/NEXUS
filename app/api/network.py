@@ -1031,6 +1031,18 @@ def get_cross_layer_case_trends(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+
+
+@router.get("/security/cross-layer-cases/intelligence/recommendation-outcomes")
+def get_cross_layer_recommendation_outcomes(
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict[str, object]:
+    """Summarise latest analyst outcomes by recommendation category."""
+    try:
+        return analyse_cross_layer_recommendation_outcomes(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 @router.get("/security/cross-layer-cases/{case_id}/consolidated-report")
 def get_consolidated_cross_layer_case_report(case_id: int) -> dict[str, object]:
     """Return evidence, recommendations, analyst verification, and case activity."""

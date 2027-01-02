@@ -506,3 +506,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added service and API tests for trimming, blank required fields, invalid dispositions, overlong values, optional notes, and incorrect data types.
 - Validation failures at the API boundary return HTTP 422. Review history remains append-only and no review label suppresses or changes anomaly severity.
 - All test data uses synthetic, non-identifying values.
+
+
+## Offline MAC/OUI vendor intelligence
+
+- Added `app/services/oui_registry.py` to load operator-provided IEEE MA-L, MA-M, and MA-S assignment CSV data from a local file.
+- Device intelligence now resolves the registered organisation using longest-prefix matching (36-bit MA-S, 28-bit MA-M, then 24-bit MA-L) and reports the matched assignment and lookup status.
+- The default registry path is `data/oui_registry.csv`; operators may set `NEXUS_OUI_REGISTRY_PATH` to another local CSV path.
+- The registry is not bundled with NEXUS. Obtain the public listing from the official [IEEE Registration Authority](https://standards.ieee.org/products-programs/regauth/) and place the selected CSV locally. This avoids redistributing a third-party registry snapshot and keeps lookups offline.
+- Locally administered/randomised, multicast, and invalid MAC addresses are not assigned a vendor. Unmatched entries remain unresolved rather than being guessed.
+- A registry assignment identifies the registered address-block organisation only. It does not prove device model, owner, physical identity, or current manufacturer; registry snapshots can be incomplete or outdated.
+- No MAC address or lookup query is sent externally. Tests use synthetic assignments and non-identifying sample addresses.

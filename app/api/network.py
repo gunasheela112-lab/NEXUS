@@ -45,6 +45,7 @@ from app.services.network_behaviour import build_network_behaviour_intelligence
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
 from app.services.infrastructure_intelligence import build_infrastructure_intelligence
+from app.services.infrastructure_history import (\n    get_infrastructure_assessment_history,\n    record_infrastructure_assessment,\n)
 from app.services.network_integrity import analyse_network_integrity
 from app.services.network_integrity_history import (
     get_network_integrity_history,
@@ -720,6 +721,26 @@ def get_investigation_assistant(
 ) -> dict[str, object]:
     """Return unified analyst guidance without executing checks or changing cases."""
     return build_investigation_assistant(limit=limit)
+
+
+@router.post("/infrastructure/intelligence/history")
+def save_infrastructure_assessment_history(
+    domain: str = Query(default="example.com", min_length=1, max_length=253),
+) -> dict[str, object]:
+    """Run and explicitly save a compact local gateway/DNS assessment snapshot."""
+    try:
+        report = build_infrastructure_intelligence(domain=domain)
+        return record_infrastructure_assessment(report)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/infrastructure/intelligence/history")
+def list_infrastructure_assessment_history(
+    limit: int = Query(default=20, ge=1, le=100),
+) -> dict[str, object]:
+    """Return saved gateway/DNS snapshots and changes between consecutive assessments."""
+    return get_infrastructure_assessment_history(limit=limit)
 
 
 @router.get("/infrastructure/intelligence")

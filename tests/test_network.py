@@ -712,3 +712,53 @@ def test_cross_layer_case_endpoints_validate_bounds():
         json={"status": "invalid"},
     )
     assert response.status_code == 400
+
+
+
+def test_cross_layer_recommendation_endpoints(monkeypatch):
+    investigation = {
+        "available": True,
+        "evidence_count": 2,
+        "correlation_count": 1,
+        "source_counts": {"dns_answer": 1, "health_alert": 1},
+        "correlations": [{
+            "entity": "198.51.100.20",
+            "severity": "warning",
+            "sources": ["dns_answer", "health_alert"],
+            "evidence_count": 2,
+        }],
+    }
+    expected = {
+        "available": True,
+        "recommendation_count": 1,
+        "assessment": "correlated_evidence_requires_review",
+        "recommendations": [],
+        "attack_confirmed": False,
+    }
+    report = {"snapshot": investigation}
+    monkeypatch.setattr(network, "build_cross_layer_investigation", lambda events: investigation)
+    monkeypatch.setattr(network, "build_cross_layer_recommendations", lambda value: expected)
+    monkeypatch.setattr(network, "get_cross_layer_case_report", lambda case_id: report)
+
+    response = client.post(
+        "/api/v1/network/security/cross-layer-investigation/recommendations",
+        json={"events": []},
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/9/recommendations"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_case_recommendations_returns_not_found(monkeypatch):
+    def missing(case_id):
+        raise LookupError("Cross-layer investigation case was not found.")
+
+    monkeypatch.setattr(network, "get_cross_layer_case_report", missing)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/999/recommendations"
+    )
+    assert response.status_code == 404

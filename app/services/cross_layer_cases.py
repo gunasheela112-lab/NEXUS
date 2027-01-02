@@ -168,12 +168,18 @@ def verify_cross_layer_case_provenance(
         ).fetchone()
         if case is None:
             raise LookupError("Cross-layer investigation case was not found.")
-        manifest = connection.execute(
+        manifest_table = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'cross_layer_case_provenance'"
+        ).fetchone()
+        manifest = None
+        if manifest_table is not None:
+            manifest = connection.execute(
             """SELECT snapshot_sha256, hash_algorithm, manifest_version,
             evidence_count, source_categories_json, captured_at
             FROM cross_layer_case_provenance WHERE case_id = ?""",
-            (case_id,),
-        ).fetchone()
+                (case_id,),
+            ).fetchone()
     if manifest is None:
         return {
             "available": False,
@@ -201,9 +207,11 @@ def verify_cross_layer_case_provenance(
         "tampering_confirmed": False,
         "limitations": [
             "A matching hash detects snapshot changes only while the manifest remains trustworthy.",
-            "The manifest and snapshot share the same local database and lack an external signature.",
+            "The manifest and snapshot share the same local database and lack "
+            "an external signature.",
             "A database administrator able to rewrite the database can alter both values.",
-            "A matching hash does not prove the original observations were accurate or authentic.",
+            "A matching hash does not prove the original observations were "
+            "accurate or authentic.",
             "Legacy cases without a manifest are not retroactively assigned provenance.",
         ],
     }

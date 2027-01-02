@@ -58,7 +58,7 @@ def test_coverage_bands_and_multi_source_agreement(tmp_path):
     assert result["summary"]["cases_with_multi_source_agreement"] == 1
 
 
-def test_conflicts_are_explicitly_not_assessed_and_entities_omitted(tmp_path):
+def test_unavailable_conflict_assessment_omits_sensitive_details(tmp_path):
     db = tmp_path / "nexus.db"
     _save(db, "Synthetic private case", _snapshot())
     result = assess_cross_layer_evidence_quality(db_path=db)
@@ -66,7 +66,9 @@ def test_conflicts_are_explicitly_not_assessed_and_entities_omitted(tmp_path):
     rendered = json.dumps(result)
     assert "198.51.100.8" not in rendered
     assert "Synthetic private case" not in rendered
-    assert result["case_assessments"][0]["conflicting_observations"]["status"] == "not_assessed"
+    assert result["case_assessments"][0]["conflicting_observations"]["status"] == (
+        "not_observed_or_not_assessable"
+    )
     assert result["attack_confirmed"] is False
 
 

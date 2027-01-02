@@ -706,3 +706,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - A recommendation is labelled `verified_complete` only when its latest analyst-supplied outcome is `issue_resolved` or `no_issue_found`; later inconclusive or not-performed reviews return it to pending/inconclusive.
 - The report explicitly states that verification labels and case resolution are workflow records, not independent proof of remediation, root cause, or compromise. It performs no live checks or infrastructure changes.
 - Added synthetic service and API tests for report composition, latest-review precedence, evidence/history inclusion, and missing cases.
+
+
+## Cross-layer investigation case prioritisation
+
+- Added `app/services/cross_layer_case_prioritisation.py` to rank saved cross-layer cases using explainable factors: evidence breadth (maximum 35), unresolved recommendations (maximum 20), latest analyst outcomes still marked issue-present (maximum 24), recurring source/signal patterns (10), and workflow status (maximum 15).
+- Added `GET /api/v1/network/security/cross-layer-cases/intelligence/priorities` with a bounded case limit of 1–100.
+- Each result includes a deterministic score, priority band, factor points, and plain-language reasons. The response omits case titles, analyst notes, entity identifiers, and evidence payloads.
+- Recurrence compares source/signal labels only, not IP addresses or other entity identifiers. Repeated patterns may still reflect overlapping observations.
+- Scores are analyst workflow triage aids, not calibrated risk or attack probabilities. Analyst outcomes are not independently verified; no root cause or attack is confirmed.
+- The service reads saved snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
+- Added synthetic tests for ranking, score explanations, review outcome handling, recurrence, identifier omission, empty history, and input bounds.

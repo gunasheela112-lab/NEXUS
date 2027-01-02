@@ -13,10 +13,10 @@ It combines network monitoring and cybersecurity investigation workflows in one 
 - **Security intelligence:** heuristic service-exposure profiles, device-role hints, threat-indicator matching, DNS behaviour analysis, network/security event correlation, and investigation recommendations.
 - **Investigation workflow:** analyst signal reviews, network/DNS/cross-layer cases, activity history, prioritisation, outcome tracking, and consolidated reports.
 - **Evidence integrity:** source provenance, evidence-to-registry matching, local cryptographic integrity seals, and optional external evidence anchoring with receipt verification.
-- **Operator access:** one-time first-admin bootstrap, individual operator accounts, admin/analyst roles, opaque bearer sessions, logout/revocation, and account deactivation.
+- **Operator access:** one-time first-admin bootstrap, individual operator accounts, admin/analyst roles, expiring and revocable bearer sessions, sign-in throttling, bounded session-record retention, logout, and account deactivation.
 - **Dashboard and API:** browser-based monitoring interface and FastAPI/OpenAPI documentation.
 
-See [Development Status](docs/development-status.md) for the implementation record and [Evidence Integrity](docs/evidence-integrity.md) for evidence-handling constraints.
+See [Development Status](docs/development-status.md) for the implementation record, [Operator Authentication](docs/operator-authentication.md) for account setup and sign-in, and [Evidence Integrity](docs/evidence-integrity.md) for evidence-handling constraints.
 
 ## Quick start — Windows 11
 
@@ -80,8 +80,10 @@ GitHub Actions validates Python compilation and tests, runs Ruff, and audits Pyt
 - A responding IP address, open TCP port, DNS anomaly, or heuristic service label is an observation—not proof of device identity, vulnerability, compromise, or attack.
 - Threat indicators and DNS evidence must have a documented source and suitable context. Imported indicators are not automatically trustworthy.
 - Avoid collecting or committing real personal information, credentials, private keys, raw packet payloads, or identifying network data. Use synthetic fixtures in tests and documentation.
-- **Current API access boundary:** individual operator authentication and role checks protect the identity administration endpoints and selected evidence-anchor operations. The broader `/api/v1/network/*` API is not yet consistently protected by operator authentication. Treat it as trusted-local-use only; anyone who can reach an exposed instance may be able to read network evidence or submit/modify investigation data. Do not bind the service to a public or untrusted interface.
-- Do not expose the development server directly to the public internet. Before shared-network or production use, NEXUS needs complete route-level authorisation, rate limiting, HTTPS, secret management, access restrictions, backups, and operational review.
+- **Current API access boundary:** every `/api/v1/network/*` route requires a live operator session. Analyst sessions can use the network API; administrator sessions inherit analyst access. Threat-indicator imports additionally require administrator access. Static external-anchor tokens do not grant network API access.
+- Operator login is throttled to five attempts per direct client address in a rolling 15-minute window. The limiter is process-local and does not trust forwarded address headers; multi-worker or reverse-proxy deployments need a shared limiter and deliberate trusted-proxy configuration.
+- The dashboard keeps its bearer token in JavaScript memory only. Refreshing the page requires signing in again. Operator session records older than the 30-day retention window are pruned during successful sign-in.
+- NEXUS remains intended for trusted local use. Do not bind the development server to a public or untrusted interface. Before shared-network or production use, complete independent authorization review, HTTPS, secret management, access restrictions, backups, monitoring, and operational recovery testing.
 
 ## Project status
 

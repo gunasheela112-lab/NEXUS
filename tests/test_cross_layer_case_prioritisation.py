@@ -118,3 +118,17 @@ def test_latest_review_outcome_controls_pending_count(tmp_path):
 
     ranked = prioritise_cross_layer_cases(db_path=db)["prioritised_cases"][0]
     assert ranked["pending_recommendation_count"] == 1
+
+
+
+def test_real_case_snapshot_without_embedded_recommendations_is_prioritised(tmp_path):
+    db = tmp_path / "nexus.db"
+    snapshot = _snapshot()
+    snapshot.pop("recommendations")
+    case = _case(db, "Synthetic raw evidence case", snapshot)
+
+    ranked = prioritise_cross_layer_cases(db_path=db)["prioritised_cases"][0]
+
+    assert ranked["case_id"] == case["id"]
+    assert ranked["recommendation_count"] >= 1
+    assert ranked["pending_recommendation_count"] == ranked["recommendation_count"]

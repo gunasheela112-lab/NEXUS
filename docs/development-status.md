@@ -949,3 +949,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Verification API response is allowlisted and excludes provider labels, external object references, case snapshots, notes, and evidence payloads.
 - Added API tests for missing configuration, missing credentials, analyst/admin role separation, admin verification access, and response privacy.
 - This is a minimal shared-token role boundary, not a full identity provider. HTTPS, managed secret storage, network restrictions, rotation, rate limiting, and user-attributed audit trails are required before production exposure.
+
+
+## Individual operator identity foundation
+
+- Added a local SQLite operator-account service with salted PBKDF2-HMAC-SHA256 password hashes and opaque random bearer sessions.
+- Added one-time first-admin bootstrap protected by a separately configured high-entropy environment secret.
+- Added login and logout endpoints; sessions expire after eight hours, and only SHA-256 token digests are stored.
+- Added admin-only account listing, account creation, role updates, and account deactivation. Deactivation revokes existing sessions; role changes are reflected on subsequent requests.
+- Prevented demotion or deactivation of the final active administrator.
+- Integrated individual operator sessions with the existing analyst/admin role checks for external-anchor APIs. Existing shared bearer tokens remain temporarily supported for compatibility.
+- Added service and API tests for one-time bootstrap, password hashing, login failures, session revocation, role enforcement, disabled accounts, and final-admin protection.
+- This remains an initial single-instance identity foundation. SSO/MFA, password recovery/change, login rate limiting, per-user audit attribution, and production deployment hardening remain outstanding.

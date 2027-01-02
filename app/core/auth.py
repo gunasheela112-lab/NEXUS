@@ -93,7 +93,6 @@ def require_anchor_role(
     return authenticate
 
 
-
 def require_operator_role(
     required_role: str,
 ) -> Callable[

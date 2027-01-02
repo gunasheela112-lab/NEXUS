@@ -759,3 +759,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `data_coverage.status` values `complete`, `partial`, and `unavailable`, plus the count and per-section availability flags.
 - Coverage indicates whether saved-data sources returned information; it does not measure observation completeness, data quality, or monitoring health.
 - Added synthetic tests for partial and unavailable source coverage.
+
+
+## Cross-layer case activity trend comparisons
+
+- Added `app/services/cross_layer_case_activity_trends.py` to compare source/signal incidence across older and newer groups within the newest bounded saved-case set.
+- Added `GET /api/v1/network/security/cross-layer-cases/intelligence/activity-trends` with a case limit of 2–100.
+- Each window reports case counts and time boundaries; signal comparisons report per-case rates, percentage-point changes, and increased/decreased/unchanged direction.
+- Unequal window sizes are normalised by case rate. The comparison is based on case creation order, not equal-duration calendar periods.
+- Case reporting volume and selection can influence the apparent trend; results do not establish changes in live network conditions, root cause, or attack.
+- Responses include only source/signal labels and aggregate counts, excluding case titles, notes, entity identifiers, and evidence payloads.
+- Added synthetic tests for minimum history, rate comparisons, direction, privacy exclusions, and limit validation.

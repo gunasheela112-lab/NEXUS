@@ -809,3 +809,29 @@ def test_cross_layer_recommendation_review_endpoint_validates_payload():
         },
     )
     assert response.status_code == 422
+
+
+def test_cross_layer_consolidated_report_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "report_type": "cross_layer_investigation_case",
+        "recommendation_summary": {"total": 1, "verified_complete": 1},
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(network, "build_cross_layer_case_report", lambda case_id: expected)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/9/consolidated-report"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_consolidated_report_returns_not_found(monkeypatch):
+    def missing(case_id):
+        raise LookupError("Cross-layer investigation case was not found.")
+
+    monkeypatch.setattr(network, "build_cross_layer_case_report", missing)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/999/consolidated-report"
+    )
+    assert response.status_code == 404

@@ -85,3 +85,86 @@ def test_legacy_case_without_manifest_cannot_be_anchored(tmp_path):
     result = build_external_anchor_package(1, db_path=db)
     assert result["available"] is False
     assert result["local_status"] == "provenance_unavailable"
+
+
+def _receipt(payload_sha256):
+    return {
+        "format": "nexus-external-anchor-receipt-v1",
+        "provider": "SyntheticArchive",
+        "object_reference": "archive/anchors/object-001",
+        "object_version": "version-7",
+        "stored_at": "2027-01-02T09:30:00Z",
+        "payload_sha256": payload_sha256,
+        "retention_mode": "immutable",
+        "retention_until": "2032-01-02T00:00:00Z",
+    }
+
+
+def test_receipt_digest_and_metadata_are_consistent_but_not_authenticated(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic receipt case", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+
+    result = verify_external_anchor_receipt(
+        created["id"], _receipt(package["payload_sha256"]), db_path=db
+    )
+
+    assert result["status"] == "receipt_consistent_unverified"
+    assert result["receipt_consistent"] is True
+    assert result["receipt_authenticated"] is False
+    assert result["payload_sha256_matches"] is True
+    assert "192.0.2.55" not in str(result)
+
+
+def test_receipt_with_wrong_digest_is_rejected(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic bad receipt", _snapshot(), db_path=db)
+
+    result = verify_external_anchor_receipt(
+        created["id"], _receipt("0" * 64), db_path=db
+    )
+
+    assert result["status"] == "receipt_inconsistent"
+    assert result["receipt_consistent"] is False
+    assert any("does not match" in reason for reason in result["reasons"])
+
+
+def test_receipt_requires_timezone_and_valid_retention_mode(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic malformed receipt", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+    receipt = _receipt(package["payload_sha256"])
+    receipt["stored_at"] = "2027-01-02T09:30:00"
+    receipt["retention_mode"] = "best-effort"
+
+    result = verify_external_anchor_receipt(created["id"], receipt, db_path=db)
+
+    assert result["status"] == "receipt_inconsistent"
+    assert result["receipt_authenticated"] is False
+    assert len(result["reasons"]) >= 2
+
+
+def test_receipt_is_unavailable_when_local_snapshot_is_tampered(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic changed receipt case", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "UPDATE cross_layer_cases SET snapshot_json = ? WHERE id = ?",
+            ('{"available":true,"evidence_count":8}', created["id"]),
+        )
+
+    result = verify_external_anchor_receipt(
+        created["id"], _receipt(package["payload_sha256"]), db_path=db
+    )
+
+    assert result["status"] == "local_integrity_not_verified"
+    assert result["receipt_consistent"] is False

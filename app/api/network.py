@@ -17,6 +17,7 @@ from app.services.cross_layer_case_prioritisation import prioritise_cross_layer_
 from app.services.cross_layer_case_trends import analyse_cross_layer_case_trends
 from app.services.cross_layer_case_outcomes import analyse_cross_layer_recommendation_outcomes
 from app.services.cross_layer_dashboard import build_cross_layer_dashboard_summary
+from app.services.cross_layer_case_activity_trends import analyse_cross_layer_case_activity_trends
 from app.services.cross_layer_recommendation_reviews import (
     get_cross_layer_recommendation_reviews,
     record_cross_layer_recommendation_review,
@@ -1009,6 +1010,17 @@ def add_saved_cross_layer_case_activity(
 
 
 
+
+
+@router.get("/security/cross-layer-cases/intelligence/activity-trends")
+def get_cross_layer_case_activity_trends(
+    limit: int = Query(default=100, ge=2, le=100),
+) -> dict[str, object]:
+    """Compare source/signal rates across older and newer saved case groups."""
+    try:
+        return analyse_cross_layer_case_activity_trends(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/security/cross-layer-cases/intelligence/dashboard")

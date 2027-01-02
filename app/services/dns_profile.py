@@ -1,7 +1,7 @@
 """Descriptive DNS query behaviour profiles from imported metadata."""
 
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.services.dns_intelligence import get_dns_query_history
@@ -99,7 +99,7 @@ def profile_dns_query_behaviour(
     return {
         "events_analysed": len(recent),
         "window_seconds": window_seconds,
-        "anchor_timestamp": anchor.astimezone(timezone.utc).isoformat(),
+        "anchor_timestamp": anchor.astimezone(UTC).isoformat(),
         "unique_domains": len(domains),
         "unique_resolvers": len(resolver_events),
         "query_types": _top_counts(query_types),
@@ -114,11 +114,15 @@ def profile_dns_query_behaviour(
         ),
         "limitations": [
             "Only the most recent bounded set of imported events is available to this profile.",
-            "A high query count or concentrated domain distribution can be normal application behaviour.",
-            "Resolver error rates depend on the imported observations and do not measure end-to-end DNS availability.",
+            "A high query count or concentrated domain distribution can be normal "
+            "application behaviour.",
+            "Resolver error rates depend on the imported observations and do not "
+            "measure end-to-end DNS availability.",
             "NXDOMAIN is a negative answer and is not counted as a resolver transport error.",
             "Missing, sampled, or differently sourced events can change the observed distribution.",
-            "This profile does not infer user identity, device ownership, malicious intent, or root cause.",
-            "No active DNS probes, external lookups, packet payload capture, or configuration changes occur.",
+            "This profile does not infer user identity, device ownership, malicious "
+            "intent, or root cause.",
+            "No active DNS probes, external lookups, packet payload capture, "
+            "or configuration changes occur.",
         ],
     }

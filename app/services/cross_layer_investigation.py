@@ -10,6 +10,7 @@ from app.services.collector_source_identity import configured_collector_source_i
 from app.services.correlation import correlate_evidence
 from app.services.discovery_history import get_discovery_events
 from app.services.dns_intelligence import get_dns_query_history
+from app.services.evidence_integrity import seal_evidence_record
 from app.services.evidence_source_matching import match_evidence_to_trusted_source
 from app.services.evidence_source_verification import (
     assess_evidence_source,
@@ -142,6 +143,7 @@ def build_cross_layer_investigation(
 
     collection_time = datetime.now(UTC).isoformat()
     _attach_collection_provenance(evidence, collection_time, db_path)
+    evidence = [seal_evidence_record(item) for item in evidence]
     correlations = correlate_evidence(evidence)
     source_counts: dict[str, int] = defaultdict(int)
     for item in evidence:

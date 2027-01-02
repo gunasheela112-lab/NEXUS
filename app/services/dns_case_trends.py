@@ -10,7 +10,6 @@ from app.services.dns_investigation_cases import _path, list_dns_investigation_c
 IGNORED_DIAGNOSES = {
     "insufficient_evidence",
     "insufficient_or_inconclusive_evidence",
-    "insufficient_or_inconclusive_evidence",
     "no_failure_pattern_observed",
 }
 
@@ -84,18 +83,6 @@ def analyse_dns_case_trends(
     path = _path(db_path)
     if path.exists():
         with sqlite3.connect(path) as connection:
-            connection.execute(
-                """CREATE TABLE IF NOT EXISTS dns_case_recommendation_reviews (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    case_id INTEGER NOT NULL,
-                    recommendation_id TEXT NOT NULL,
-                    outcome TEXT NOT NULL,
-                    notes TEXT NOT NULL,
-                    evidence_after_json TEXT NOT NULL,
-                    recorded_at TEXT NOT NULL,
-                    FOREIGN KEY(case_id) REFERENCES dns_investigation_cases(id)
-                )"""
-            )
             case_ids = [case["id"] for case in cases]
             placeholders = ",".join("?" for _ in case_ids)
             rows = connection.execute(

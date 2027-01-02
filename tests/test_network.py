@@ -445,3 +445,30 @@ def test_dns_intelligence_correlation_endpoint(monkeypatch):
 def test_dns_intelligence_correlation_rejects_invalid_window():
     response = client.get("/api/v1/network/dns/correlation?window_seconds=30")
     assert response.status_code == 422
+
+
+def test_dns_investigation_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "assessment": "dns_pattern_requires_review",
+        "recommendation_count": 1,
+        "recommendations": [],
+        "execution_mode": "guidance_only",
+        "root_cause_confirmed": False,
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(
+        network,
+        "build_dns_investigation_recommendations",
+        lambda limit, window_seconds: expected,
+    )
+    response = client.get(
+        "/api/v1/network/dns/investigation?limit=100&window_seconds=600"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_dns_investigation_rejects_invalid_window():
+    response = client.get("/api/v1/network/dns/investigation?window_seconds=30")
+    assert response.status_code == 422

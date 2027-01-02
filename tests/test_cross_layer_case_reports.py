@@ -79,3 +79,63 @@ def test_report_for_missing_case_raises_lookup_error(tmp_path):
 
     with pytest.raises(LookupError):
         build_cross_layer_case_report(999, db_path=tmp_path / "missing.db")
+
+
+def test_report_verifies_saved_evidence_integrity_without_exposing_entities(monkeypatch, tmp_path):
+    from app.services.evidence_integrity import seal_evidence_record
+
+    monkeypatch.setenv("NEXUS_EVIDENCE_SIGNING_KEY", "synthetic-test-secret-" + "x" * 32)
+    evidence = seal_evidence_record({
+        "entity": "192.0.2.44",
+        "source": "dns_answer",
+        "signal": "dns_answer_observed",
+    })
+    snapshot = _snapshot()
+    snapshot["correlations"][0]["evidence"] = [evidence]
+    db = tmp_path / "nexus.db"
+    case = create_cross_layer_case("Synthetic integrity report", snapshot, db_path=db)
+
+    report = build_cross_layer_case_report(case["id"], db_path=db)
+
+    integrity = report["evidence_integrity"]
+    assert integrity["records_assessed"] == 1
+    assert integrity["integrity_verified_records"] == 1
+    assert integrity["overall_status"] == "all_records_verified"
+    assert "192.0.2.44" not in str(integrity)
+
+
+def test_report_marks_tampered_evidence_as_failed(monkeypatch, tmp_path):
+    from app.services.evidence_integrity import seal_evidence_record
+
+    monkeypatch.setenv("NEXUS_EVIDENCE_SIGNING_KEY", "synthetic-test-secret-" + "x" * 32)
+    evidence = seal_evidence_record({"source": "dns_answer", "severity": "info"})
+    evidence["severity"] = "critical"
+    snapshot = _snapshot()
+    snapshot["correlations"][0]["evidence"] = [evidence]
+    db = tmp_path / "nexus.db"
+    case = create_cross_layer_case("Synthetic tamper report", snapshot, db_path=db)
+
+    report = build_cross_layer_case_report(case["id"], db_path=db)
+
+    integrity = report["evidence_integrity"]
+    assert integrity["status_counts"] == {"integrity_mismatch": 1}
+    assert integrity["integrity_verified_records"] == 0
+    assert integrity["overall_status"] == "verification_incomplete_or_failed"
+
+
+def test_report_marks_unsealed_evidence_unverified_when_key_is_missing(monkeypatch, tmp_path):
+    from app.services.evidence_integrity import seal_evidence_record
+
+    monkeypatch.delenv("NEXUS_EVIDENCE_SIGNING_KEY", raising=False)
+    evidence = seal_evidence_record({"source": "health_alert"})
+    snapshot = _snapshot()
+    snapshot["correlations"][0]["evidence"] = [evidence]
+    db = tmp_path / "nexus.db"
+    case = create_cross_layer_case("Synthetic unsealed report", snapshot, db_path=db)
+
+    report = build_cross_layer_case_report(case["id"], db_path=db)
+
+    integrity = report["evidence_integrity"]
+    assert integrity["records_assessed"] == 1
+    assert integrity["integrity_verified_records"] == 0
+    assert integrity["status_counts"] == {"seal_unavailable": 1}

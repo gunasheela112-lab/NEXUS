@@ -38,6 +38,19 @@ def require_anchor_role(
             )
 
         supplied = credentials.credentials
+        from app.services.operator_identity import resolve_operator_session
+
+        operator = resolve_operator_session(supplied)
+        if operator is not None:
+            if operator["role"] == "admin":
+                return "admin"
+            if required_role == "analyst":
+                return "analyst"
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The operator account does not have the required role.",
+            )
+
         admin_token = _configured_token("NEXUS_ANCHOR_ADMIN_TOKEN")
         analyst_token = _configured_token("NEXUS_ANCHOR_ANALYST_TOKEN")
         if admin_token is None and analyst_token is None:

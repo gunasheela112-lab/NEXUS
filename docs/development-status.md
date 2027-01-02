@@ -928,3 +928,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `verify_external_anchor_receipt_with_registry` to connect the active-key registry to Ed25519 receipt verification.
 - No private keys are stored. Registry management remains service-level only; public API integration is deferred until authentication and role-based access controls exist.
 - Synthetic tests cover pending state, activation, signature verification, revocation, invalid/duplicate keys, and audit append-only behaviour.
+
+
+## End-to-end external evidence anchor verification
+
+- Added `verify_external_anchor_end_to_end` to combine local snapshot provenance verification, receipt structure/digest consistency, and Ed25519 signature verification against the active trusted-key registry.
+- Verification fails closed: local provenance failure stops the process; inconsistent receipt content or payload digest cannot be rescued by a valid signature; a consistent unsigned or untrusted receipt is not marked verified.
+- Added explicit statuses: `local_integrity_not_verified`, `receipt_inconsistent`, `receipt_consistent_signature_unverified`, and `external_anchor_verified`.
+- Only the final status sets `external_anchor_verified=true`. Provider storage, retention enforcement, and timestamp accuracy remain independent claims requiring provider-specific or external evidence.
+- Added synthetic tests for a complete valid path, unsigned receipt, signed wrong digest, and tampered local snapshot.
+- No external network calls, uploads, private keys, or real personal/network data are involved.

@@ -64,15 +64,19 @@ def build_cross_layer_dashboard_summary(limit: int = 100) -> dict[str, Any]:
             "categories": outcomes.get("categories", [])[:10],
         },
         "interpretation": {
-            "priority_scores": "Deterministic workflow triage heuristics, not risk probabilities.",
-            "recurrence": "Repeated source/signal labels are investigation clues, not root-cause proof.",
+            "priority_scores": (
+                "Deterministic workflow triage heuristics, not risk probabilities."
+            ),
+            "recurrence": (
+                "Repeated source/signal labels are investigation clues, not root-cause proof."
+            ),
             "review_outcomes": (
                 "Analyst-entered outcomes are not independently verified and do not prove remediation."
             ),
         },
         "limitations": [
             "The summary uses only the newest bounded set of saved cross-layer cases.",
-            "No case titles, analyst notes, IP addresses, domains, or evidence payloads are included.",
+            "No case titles, notes, IP addresses, domains, or evidence payloads are included.",
             "Priority scores and recurring patterns are descriptive workflow aids, not attack findings.",
             "Analyst outcomes are not independently verified.",
             "No live checks, probes, external lookups, or infrastructure changes are performed.",

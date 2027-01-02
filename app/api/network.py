@@ -47,6 +47,7 @@ from app.services.network_health import get_network_health
 from app.services.network_integrity import analyse_network_integrity
 from app.services.network_degradation import analyse_network_degradation
 from app.services.root_cause import analyse_root_causes
+from app.services.investigation_assistant import build_investigation_assistant
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.security_assessment import assess_network_events
@@ -579,6 +580,14 @@ def get_traffic_behaviour(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/investigation-assistant")
+def get_investigation_assistant(
+    limit: int = Query(default=50, ge=1, le=200),
+) -> dict[str, object]:
+    """Return unified analyst guidance without executing checks or changing cases."""
+    return build_investigation_assistant(limit=limit)
 
 
 @router.get("/security/incidents")

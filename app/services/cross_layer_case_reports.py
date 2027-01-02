@@ -1,5 +1,6 @@
 """Consolidated reporting for saved cross-layer investigation cases."""
 
+# ruff: noqa: I001
 from datetime import UTC, datetime
 from typing import Any
 
@@ -75,10 +76,14 @@ def build_cross_layer_case_report(
         "activity_timeline": activity_data["activities"],
         "limitations": [
             "The report uses the point-in-time evidence snapshot saved when the case was created.",
-            "Recommendations are regenerated from that saved snapshot; they do not refresh live observations.",
-            "Review outcomes and after-check evidence are supplied by an analyst and are not independently verified.",
-            "Verified-complete means the latest recorded outcome is issue_resolved or no_issue_found; it is not proof of remediation.",
-            "A resolved case status is an analyst workflow decision, not proof that the underlying issue is fixed.",
+            "Recommendations are regenerated from that saved snapshot; "
+            "they do not refresh live observations.",
+            "Review outcomes and after-check evidence are supplied by an analyst "
+            "and are not independently verified.",
+            "Verified-complete means the latest recorded outcome is issue_resolved "
+            "or no_issue_found; it is not proof of remediation.",
+            "A resolved case status is an analyst workflow decision, "
+            "not proof that the underlying issue is fixed.",
             "The report does not execute checks, contact external services, or change infrastructure.",
             "IP correlation is an investigation lead, not proof of common cause or compromise.",
             "Saved evidence may contain real local network identifiers; keep the database private.",

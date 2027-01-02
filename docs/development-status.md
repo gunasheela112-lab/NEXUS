@@ -717,3 +717,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Scores are analyst workflow triage aids, not calibrated risk or attack probabilities. Analyst outcomes are not independently verified; no root cause or attack is confirmed.
 - The service reads saved snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
 - Added synthetic tests for ranking, score explanations, review outcome handling, recurrence, identifier omission, empty history, and input bounds.
+
+
+## Recurring cross-layer investigation case intelligence
+
+- Added `app/services/cross_layer_case_trends.py` to compare bounded saved cross-layer case snapshots and identify repeated source/signal combinations and recurring signal labels.
+- A pattern is reported as recurring only when it appears in at least two distinct saved cases. Results include distinct case counts, observation counts, workflow status totals, and descriptive analyst review outcome counts.
+- Added `GET /api/v1/network/security/cross-layer-cases/intelligence/trends` with a bounded case limit of 1–100.
+- The response omits case titles, analyst notes, IP addresses, domains, and evidence payloads. Pattern matching uses source/signal labels only, not entity identifiers.
+- Recurrence can reflect overlapping observations or benign common conditions; it does not establish shared root cause, compromise, or attack. Analyst review outcomes are not independently verified.
+- Analysis uses saved snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
+- Added synthetic tests for minimum recurrence, case-based counts, identifier omission, review outcome aggregation, empty history, differing patterns, and API bounds.

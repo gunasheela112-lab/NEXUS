@@ -186,12 +186,15 @@ def diagnose_dns_failures(
             "cross-checked against other observed resolvers and domains."
         ),
         "limitations": [
-            "Only explicitly imported DNS metadata is analysed; missing observations can change the interpretation.",
+            "Only explicitly imported DNS metadata is analysed; "
+            "missing observations can change the interpretation.",
             "At least two events per resolver/domain pair are required to classify its outcome.",
             "A negative NXDOMAIN answer is distinct from a resolver transport or service error.",
             "Different resolvers may use different policies, caches, filters, or upstream paths.",
-            "Observed patterns suggest where to investigate; they do not establish root cause, domain validity, or malicious activity.",
-            "No active DNS probes, packet payload capture, external lookups, or network configuration changes occur.",
+            "Observed patterns suggest where to investigate; they do not establish "
+            "root cause, domain validity, or malicious activity.",
+            "No active DNS probes, packet payload capture, external lookups, "
+            "or network configuration changes occur.",
         ],
         "root_cause_confirmed": False,
     }

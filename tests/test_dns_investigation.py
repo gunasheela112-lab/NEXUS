@@ -21,7 +21,7 @@ def test_recommends_resolver_checks_for_cross_domain_failure(tmp_path):
     events = []
     for domain in ("alpha.example.test", "beta.example.test"):
         for second in (0, 60, 120):
-            stamp = f"2027-01-01T00:{second:02d}:00Z"
+            stamp = f"2027-01-01T00:{second // 60:02d}:00Z"
             events.append(_event(stamp, domain, "192.0.2.53", "NOERROR"))
             events.append(_event(stamp, domain, "192.0.2.54", "SERVFAIL"))
     record_dns_query_events(events, db)

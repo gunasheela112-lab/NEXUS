@@ -247,3 +247,116 @@ def test_ed25519_receipt_rejects_unsupported_algorithm():
 
     assert result["status"] == "unsupported_signature_algorithm"
     assert result["receipt_authenticated"] is False
+
+
+def _registered_signed_receipt(db_path, payload_sha256):
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from app.services.external_evidence_anchor import _canonical_receipt_bytes
+    from app.services.trusted_external_anchor_keys import (
+        register_external_anchor_public_key,
+        review_external_anchor_public_key,
+    )
+
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    public_key_b64 = base64.b64encode(public_key).decode("ascii")
+    key_id = "synthetic-end-to-end-key"
+    register_external_anchor_public_key(
+        key_id,
+        public_key_b64,
+        "2026-01-01T00:00:00Z",
+        "2030-01-01T00:00:00Z",
+        db_path,
+    )
+    review_external_anchor_public_key(
+        key_id, "activate", "Synthetic fingerprint checked out-of-band.", db_path
+    )
+    receipt = _receipt(payload_sha256)
+    receipt["signature_algorithm"] = "Ed25519"
+    receipt["signature_key_id"] = key_id
+    receipt["signature"] = base64.b64encode(
+        private_key.sign(_canonical_receipt_bytes(receipt))
+    ).decode("ascii")
+    return receipt
+
+
+def test_end_to_end_verification_requires_local_consistency_and_trusted_signature(tmp_path):
+    from app.services.external_evidence_anchor import (
+        verify_external_anchor_end_to_end,
+    )
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic end-to-end case", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+    receipt = _registered_signed_receipt(db, package["payload_sha256"])
+
+    result = verify_external_anchor_end_to_end(created["id"], receipt, db_path=db)
+
+    assert result["status"] == "external_anchor_verified"
+    assert result["local_integrity_verified"] is True
+    assert result["receipt_consistent"] is True
+    assert result["signature_verified"] is True
+    assert result["receipt_authenticated"] is True
+    assert result["external_anchor_verified"] is True
+    assert result["provider"] == "SyntheticArchive"
+    assert "192.0.2.55" not in str(result)
+
+
+def test_end_to_end_verification_fails_closed_for_unsigned_or_untrusted_receipt(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_end_to_end
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic untrusted receipt", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+    receipt = _receipt(package["payload_sha256"])
+
+    result = verify_external_anchor_end_to_end(created["id"], receipt, db_path=db)
+
+    assert result["status"] == "receipt_consistent_signature_unverified"
+    assert result["receipt_consistent"] is True
+    assert result["signature_verified"] is False
+    assert result["external_anchor_verified"] is False
+
+
+def test_end_to_end_verification_rejects_signed_receipt_with_wrong_payload_digest(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_end_to_end
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic mismatched receipt", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+    receipt = _registered_signed_receipt(db, "0" * 64)
+
+    result = verify_external_anchor_end_to_end(created["id"], receipt, db_path=db)
+
+    assert result["status"] == "receipt_inconsistent"
+    assert result["local_integrity_verified"] is True
+    assert result["receipt_consistent"] is False
+    assert result["signature_verified"] is False
+    assert result["external_anchor_verified"] is False
+
+
+def test_end_to_end_verification_rejects_tampered_local_snapshot(tmp_path):
+    from app.services.external_evidence_anchor import verify_external_anchor_end_to_end
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic tampered local case", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+    receipt = _registered_signed_receipt(db, package["payload_sha256"])
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "UPDATE cross_layer_cases SET snapshot_json = ? WHERE id = ?",
+            ('{"available":true,"evidence_count":77}', created["id"]),
+        )
+
+    result = verify_external_anchor_end_to_end(created["id"], receipt, db_path=db)
+
+    assert result["status"] == "local_integrity_not_verified"
+    assert result["local_integrity_verified"] is False
+    assert result["external_anchor_verified"] is False

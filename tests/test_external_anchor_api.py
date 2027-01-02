@@ -115,3 +115,15 @@ def test_admin_token_also_has_analyst_verification_permission(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["external_anchor_verified"] is False
+
+
+def test_anchor_api_rejects_identical_admin_and_analyst_tokens(monkeypatch):
+    monkeypatch.setenv("NEXUS_ANCHOR_ADMIN_TOKEN", ADMIN)
+    monkeypatch.setenv("NEXUS_ANCHOR_ANALYST_TOKEN", ADMIN)
+
+    response = client.get(
+        "/api/v1/security/external-anchors/keys",
+        headers={"Authorization": f"Bearer {ADMIN}"},
+    )
+
+    assert response.status_code == 503

@@ -182,3 +182,51 @@ still does not independently prove the provider physically retained the object,
 enforced immutability, or supplied an accurate timestamp. Those claims require
 provider-specific authenticated integration or independent audit evidence.
 No external network request or storage operation is performed by this function.
+
+
+## Authenticated external anchor API
+
+The following endpoints are available under
+`/api/v1/security/external-anchors`:
+
+- `POST /cases/{case_id}/verify` — analyst or admin role; verifies a supplied
+  receipt and returns a privacy-minimised result.
+- `GET /keys` — admin role; lists key IDs, fingerprints, validity and trust
+  status without returning encoded key material.
+- `POST /keys` — admin role; registers a public key in `pending_review`.
+- `POST /keys/{key_id}/review` — admin role; activates, rejects, or returns
+  a key to review.
+- `POST /keys/{key_id}/revoke` — admin role; revokes a key immediately.
+
+### Authentication and roles
+
+Configure two separate bearer secrets in the deployment secret manager:
+
+- `NEXUS_ANCHOR_ANALYST_TOKEN`: may verify receipts only.
+- `NEXUS_ANCHOR_ADMIN_TOKEN`: may verify receipts and manage trusted public
+  keys.
+
+Both values must be at least 32 characters. Admin credentials inherit analyst
+verification access. Analyst credentials cannot access key-management routes.
+If neither credential is configured, the endpoints fail closed with HTTP 503.
+Missing credentials return HTTP 401; insufficient role returns HTTP 403.
+
+Generate high-entropy random values, keep them out of source control and logs,
+and rotate them through the deployment secret manager. Use HTTPS at the
+deployment edge; bearer tokens must never be sent over plaintext HTTP.
+Do not expose these endpoints publicly until HTTPS, secret storage, network
+access policy, operational monitoring, and token rotation are configured.
+
+The verification response intentionally omits provider labels and external
+object references. It returns only verification status, booleans, signature
+metadata, a digest-derived anchor reference, and limitations. The API does not
+return saved case snapshots, notes, or evidence payloads.
+
+Key registration, review and revocation are admin-only. Activation remains an
+explicit operator attestation after independently checking the public-key
+fingerprint; possession of an admin token alone must not replace that
+out-of-band verification procedure. Private signing keys are never accepted.
+
+This is a minimal bearer-token role boundary, not a full identity provider.
+It does not provide per-user identities, SSO, fine-grained audit attribution,
+or rate limiting. Those controls should be added before production exposure.

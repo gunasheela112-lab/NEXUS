@@ -1,5 +1,7 @@
 """Evidence-linked, non-executing cross-layer investigation recommendations."""
 
+# ruff: noqa: I001
+
 from typing import Any
 
 

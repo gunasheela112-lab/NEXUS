@@ -16,6 +16,18 @@ def build_cross_layer_dashboard_summary(limit: int = 100) -> dict[str, Any]:
     trends = analyse_cross_layer_case_trends(limit=limit)
     outcomes = analyse_cross_layer_recommendation_outcomes(limit=limit)
 
+    section_availability = {
+        "case_priorities": bool(priorities.get("available")),
+        "recurring_patterns": bool(trends.get("available")),
+        "recommendation_outcomes": bool(outcomes.get("available")),
+    }
+    available_sections = sum(section_availability.values())
+    coverage_status = (
+        "complete" if available_sections == 3
+        else "partial" if available_sections > 0
+        else "unavailable"
+    )
+
     priority_counts = {
         band: sum(
             1 for case in priorities.get("prioritised_cases", [])
@@ -30,6 +42,17 @@ def build_cross_layer_dashboard_summary(limit: int = 100) -> dict[str, Any]:
             for section in (priorities, trends, outcomes)
         ),
         "window": {"case_limit": limit},
+        "data_coverage": {
+            "status": coverage_status,
+            "available_section_count": available_sections,
+            "total_section_count": 3,
+            "sections": section_availability,
+            "meaning": (
+                "Complete means all summary sources returned saved data; "
+                "partial means only some sources were available; "
+                "unavailable means none had saved data."
+            ),
+        },
         "case_summary": {
             "cases_analysed": priorities.get("cases_analysed", 0),
             "workflow_status_counts": status_counts,
@@ -78,6 +101,8 @@ def build_cross_layer_dashboard_summary(limit: int = 100) -> dict[str, Any]:
         "limitations": [
             "The summary uses only the newest bounded set of saved "
             "cross-layer cases.",
+            "Coverage describes source availability, not completeness or quality "
+            "of the underlying network observations.",
             "No case titles, notes, IP addresses, domains, or evidence "
             "payloads are included.",
             "Priority scores and recurring patterns are descriptive workflow aids, "

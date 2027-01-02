@@ -48,7 +48,9 @@ def build_cross_layer_case_report(
                 "recommendation": recommendation,
                 "latest_review": latest,
                 "review_count": review_counts.get(recommendation_id, 0),
-                "verification_status": "verified_complete" if verified else "pending_or_inconclusive",
+                "verification_status": (
+                    "verified_complete" if verified else "pending_or_inconclusive"
+                ),
             }
         )
 
@@ -84,7 +86,8 @@ def build_cross_layer_case_report(
             "or no_issue_found; it is not proof of remediation.",
             "A resolved case status is an analyst workflow decision, "
             "not proof that the underlying issue is fixed.",
-            "The report does not execute checks, contact external services, or change infrastructure.",
+            "The report does not execute checks, contact external services, "
+            "or change infrastructure.",
             "IP correlation is an investigation lead, not proof of common cause or compromise.",
             "Saved evidence may contain real local network identifiers; keep the database private.",
         ],

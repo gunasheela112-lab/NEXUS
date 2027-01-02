@@ -235,7 +235,7 @@ def _canonical_receipt_bytes(receipt: dict[str, Any]) -> bytes:
     unsigned = {
         key: value
         for key, value in receipt.items()
-        if key not in {"signature", "signature_algorithm", "signature_key_id"}
+        if key != "signature"
     }
     return json.dumps(
         unsigned,

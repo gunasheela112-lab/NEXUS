@@ -78,10 +78,13 @@ def build_cross_layer_dashboard_summary(limit: int = 100) -> dict[str, Any]:
         "limitations": [
             "The summary uses only the newest bounded set of saved "
             "cross-layer cases.",
-            "No case titles, notes, IP addresses, domains, or evidence payloads are included.",
-            "Priority scores and recurring patterns are descriptive workflow aids, not attack findings.",
+            "No case titles, notes, IP addresses, domains, or evidence "
+            "payloads are included.",
+            "Priority scores and recurring patterns are descriptive workflow aids, "
+            "not attack findings.",
             "Analyst outcomes are not independently verified.",
-            "No live checks, probes, external lookups, or infrastructure changes are performed.",
+            "No live checks, probes, external lookups, or infrastructure "
+            "changes are performed.",
         ],
         "root_cause_confirmed": False,
         "attack_confirmed": False,

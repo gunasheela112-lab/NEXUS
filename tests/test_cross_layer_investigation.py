@@ -61,7 +61,10 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
         assert provenance["record_integrity"] == "not_checked"
         assert provenance["collection_method"]
         assert provenance["collected_at"]
-        assert provenance["timestamp_interpretation"] == "source_observation_time"
+        assert provenance["timestamp_interpretation"] == (
+            "source_observation_time" if item.get("timestamp")
+            else "observation_time_not_available"
+        )
     assert result["attack_confirmed"] is False
 
 

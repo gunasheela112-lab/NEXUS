@@ -19,8 +19,10 @@ from app.services.dns_investigation import build_dns_investigation_recommendatio
 from app.services.dns_investigation_cases import (
     create_dns_investigation_case,
     get_dns_case_activity,
+    get_dns_recommendation_reviews,
     list_dns_investigation_cases,
     record_dns_case_activity,
+    record_dns_recommendation_review,
     update_dns_investigation_case_status,
 )
 from app.services.dns_intelligence import (
@@ -135,6 +137,21 @@ class DNSInvestigationCaseNoteRequest(BaseModel):
     """Append an analyst note to a DNS case."""
 
     note: str = Field(min_length=1, max_length=2000)
+
+
+class DNSRecommendationReviewRequest(BaseModel):
+    """Record the manual result of one DNS investigation recommendation."""
+
+    recommendation_id: str = Field(min_length=1, max_length=120)
+    outcome: str = Field(min_length=1, max_length=40)
+    notes: str = Field(default="", max_length=2000)
+    evidence_after: list[dict[str, object]] = Field(default_factory=list, max_length=50)
+
+    @field_validator("recommendation_id", "outcome", "notes", mode="before")
+    @classmethod
+    def trim_dns_review_text(cls, value: object) -> object:
+        """Trim surrounding whitespace while preserving Pydantic type validation."""
+        return value.strip() if isinstance(value, str) else value
 
 
 class InvestigationCaseStatusRequest(BaseModel):
@@ -613,6 +630,35 @@ def update_dns_case_status(
     """Update DNS case status after an explicit analyst decision."""
     try:
         return update_dns_investigation_case_status(case_id, request.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/dns/cases/{case_id}/recommendation-reviews")
+def get_dns_case_recommendation_reviews(case_id: int) -> dict[str, object]:
+    """Return analyst-recorded results for saved DNS recommendations."""
+    try:
+        return get_dns_recommendation_reviews(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/dns/cases/{case_id}/recommendation-reviews")
+def review_dns_case_recommendation(
+    case_id: int,
+    request: DNSRecommendationReviewRequest,
+) -> dict[str, object]:
+    """Append the manually observed result of a DNS recommendation."""
+    try:
+        return record_dns_recommendation_review(
+            case_id,
+            request.recommendation_id,
+            request.outcome,
+            request.notes,
+            request.evidence_after,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LookupError as exc:

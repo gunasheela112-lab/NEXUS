@@ -82,3 +82,39 @@ def test_database_rejects_review_updates_and_deletes(tmp_path):
     history = get_signal_review_history(db_path=database)
     assert history["count"] == 1
     assert history["reviews"][0]["disposition"] == "expected_activity"
+
+
+
+def test_review_text_is_trimmed_and_whitespace_notes_become_empty(tmp_path):
+    review = record_signal_review(
+        "  192.0.2.20  ",
+        "  new_host  ",
+        "  authorised_discovery  ",
+        "  expected_activity  ",
+        "   ",
+        tmp_path / "nexus.db",
+    )
+
+    assert review["entity"] == "192.0.2.20"
+    assert review["category"] == "new_host"
+    assert review["source"] == "authorised_discovery"
+    assert review["disposition"] == "expected_activity"
+    assert review["notes"] == ""
+
+
+def test_review_service_rejects_non_string_values(tmp_path):
+    database = tmp_path / "nexus.db"
+    with pytest.raises(ValueError, match="must be strings"):
+        record_signal_review(None, "new_host", "discovery", "expected_activity", db_path=database)
+    with pytest.raises(ValueError, match="Disposition must be a string"):
+        record_signal_review("host", "new_host", "discovery", None, db_path=database)
+    with pytest.raises(ValueError, match="Notes must be a string"):
+        record_signal_review("host", "new_host", "discovery", "expected_activity", None, database)
+
+
+def test_review_service_rejects_overlong_signal_identifiers(tmp_path):
+    with pytest.raises(ValueError, match="200 characters"):
+        record_signal_review(
+            "x" * 201, "new_host", "discovery", "expected_activity",
+            db_path=tmp_path / "nexus.db",
+        )

@@ -39,6 +39,28 @@ def _ensure(connection: sqlite3.Connection) -> None:
         )"""
     )
     connection.execute(
+        """CREATE TABLE IF NOT EXISTS dns_case_recommendation_reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            case_id INTEGER NOT NULL,
+            recommendation_id TEXT NOT NULL,
+            outcome TEXT NOT NULL,
+            notes TEXT NOT NULL,
+            evidence_after_json TEXT NOT NULL,
+            recorded_at TEXT NOT NULL,
+            FOREIGN KEY(case_id) REFERENCES dns_investigation_cases(id)
+        )"""
+    )
+    connection.execute(
+        """CREATE TRIGGER IF NOT EXISTS dns_case_reviews_no_update
+        BEFORE UPDATE ON dns_case_recommendation_reviews
+        BEGIN SELECT RAISE(ABORT, 'DNS recommendation reviews are append-only.'); END"""
+    )
+    connection.execute(
+        """CREATE TRIGGER IF NOT EXISTS dns_case_reviews_no_delete
+        BEFORE DELETE ON dns_case_recommendation_reviews
+        BEGIN SELECT RAISE(ABORT, 'DNS recommendation reviews are append-only.'); END"""
+    )
+    connection.execute(
         """CREATE TRIGGER IF NOT EXISTS dns_case_activity_no_update
         BEFORE UPDATE ON dns_investigation_case_activity
         BEGIN SELECT RAISE(ABORT, 'DNS case activity is append-only.'); END"""
@@ -142,12 +164,36 @@ def update_dns_investigation_case_status(
     now = datetime.now(UTC).isoformat()
     with sqlite3.connect(path) as connection:
         _ensure(connection)
-        cursor = connection.execute(
+        row = connection.execute(
+            """SELECT recommendations_json FROM dns_investigation_cases WHERE id = ?""",
+            (case_id,),
+        ).fetchone()
+        if row is None:
+            raise LookupError("DNS investigation case was not found.")
+        if status == "resolved":
+            recommendations = json.loads(row[0]).get("recommendations", [])
+            required_ids = {item["id"] for item in recommendations}
+            latest_reviews = {}
+            review_rows = connection.execute(
+                """SELECT recommendation_id, outcome FROM dns_case_recommendation_reviews
+                WHERE case_id = ? ORDER BY id DESC""",
+                (case_id,),
+            ).fetchall()
+            for recommendation_id, outcome in review_rows:
+                latest_reviews.setdefault(recommendation_id, outcome)
+            incomplete = [
+                recommendation_id for recommendation_id in required_ids
+                if latest_reviews.get(recommendation_id) not in {"issue_resolved", "no_issue_found"}
+            ]
+            if incomplete:
+                raise ValueError(
+                    "Case cannot be resolved until every recommendation has a completed "
+                    "review marked issue_resolved or no_issue_found."
+                )
+        connection.execute(
             "UPDATE dns_investigation_cases SET status = ?, updated_at = ? WHERE id = ?",
             (status, now, case_id),
         )
-        if cursor.rowcount == 0:
-            raise LookupError("DNS investigation case was not found.")
         connection.execute(
             """INSERT INTO dns_investigation_case_activity
             (case_id, activity_type, detail, created_at) VALUES (?, ?, ?, ?)""",
@@ -206,3 +252,107 @@ def get_dns_case_activity(
             (case_id,),
         ).fetchall()
     return {"case_id": case_id, "count": len(rows), "activities": [dict(row) for row in rows]}
+
+
+ALLOWED_DNS_REVIEW_OUTCOMES = {
+    "issue_resolved",
+    "no_issue_found",
+    "issue_still_present",
+    "inconclusive",
+    "not_performed",
+}
+
+
+def record_dns_recommendation_review(
+    case_id: int,
+    recommendation_id: str,
+    outcome: str,
+    notes: str = "",
+    evidence_after: list[dict[str, Any]] | None = None,
+    db_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Append an analyst-recorded result for one saved DNS recommendation."""
+    cleaned_id = recommendation_id.strip()
+    cleaned_notes = notes.strip()
+    if outcome not in ALLOWED_DNS_REVIEW_OUTCOMES:
+        raise ValueError("Unsupported DNS recommendation review outcome.")
+    if not cleaned_id or len(cleaned_id) > 120:
+        raise ValueError("Recommendation ID must contain 1 to 120 characters.")
+    if len(cleaned_notes) > 2000:
+        raise ValueError("Review notes must be 2000 characters or fewer.")
+    evidence = evidence_after or []
+    if not isinstance(evidence, list) or len(evidence) > 50:
+        raise ValueError("Evidence after must be a list containing at most 50 items.")
+    path = _path(db_path)
+    if not path.exists():
+        raise LookupError("DNS investigation case was not found.")
+    now = datetime.now(UTC).isoformat()
+    with sqlite3.connect(path) as connection:
+        _ensure(connection)
+        row = connection.execute(
+            "SELECT status, recommendations_json FROM dns_investigation_cases WHERE id = ?",
+            (case_id,),
+        ).fetchone()
+        if row is None:
+            raise LookupError("DNS investigation case was not found.")
+        if row[0] == "resolved":
+            raise ValueError("Reopen the DNS case before adding another recommendation review.")
+        recommendations = json.loads(row[1]).get("recommendations", [])
+        if not any(item.get("id") == cleaned_id for item in recommendations):
+            raise ValueError("Recommendation ID does not belong to this case.")
+        snapshot = json.dumps(evidence, sort_keys=True)
+        cursor = connection.execute(
+            """INSERT INTO dns_case_recommendation_reviews
+            (case_id, recommendation_id, outcome, notes, evidence_after_json, recorded_at)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (case_id, cleaned_id, outcome, cleaned_notes, snapshot, now),
+        )
+        connection.execute(
+            """INSERT INTO dns_investigation_case_activity
+            (case_id, activity_type, detail, created_at) VALUES (?, ?, ?, ?)""",
+            (
+                case_id,
+                "recommendation_review",
+                f"{cleaned_id}: {outcome}. {cleaned_notes}".strip(),
+                now,
+            ),
+        )
+    return {
+        "id": cursor.lastrowid,
+        "case_id": case_id,
+        "recommendation_id": cleaned_id,
+        "outcome": outcome,
+        "notes": cleaned_notes,
+        "evidence_after": evidence,
+        "recorded_at": now,
+    }
+
+
+def get_dns_recommendation_reviews(
+    case_id: int,
+    db_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Return append-only analyst reviews for every recommendation in a case."""
+    path = _path(db_path)
+    if not path.exists():
+        raise LookupError("DNS investigation case was not found.")
+    with sqlite3.connect(path) as connection:
+        _ensure(connection)
+        exists = connection.execute(
+            "SELECT 1 FROM dns_investigation_cases WHERE id = ?", (case_id,)
+        ).fetchone()
+        if not exists:
+            raise LookupError("DNS investigation case was not found.")
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            """SELECT id, case_id, recommendation_id, outcome, notes,
+            evidence_after_json, recorded_at
+            FROM dns_case_recommendation_reviews WHERE case_id = ? ORDER BY id""",
+            (case_id,),
+        ).fetchall()
+    reviews = []
+    for row in rows:
+        item = dict(row)
+        item["evidence_after"] = json.loads(item.pop("evidence_after_json"))
+        reviews.append(item)
+    return {"case_id": case_id, "count": len(reviews), "reviews": reviews}

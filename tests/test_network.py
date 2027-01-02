@@ -929,3 +929,26 @@ def test_cross_layer_dashboard_endpoint_validates_limit():
         "/api/v1/network/security/cross-layer-cases/intelligence/dashboard?limit=101"
     )
     assert response.status_code == 422
+
+
+
+def test_cross_layer_evidence_quality_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "cases_analysed": 1,
+        "summary": {"cases_with_multi_source_agreement": 1},
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(network, "assess_cross_layer_evidence_quality", lambda limit=100: expected)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/intelligence/evidence-quality"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_evidence_quality_endpoint_validates_limit():
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/intelligence/evidence-quality?limit=101"
+    )
+    assert response.status_code == 422

@@ -53,6 +53,15 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
     correlation = result["correlations"][0]
     assert correlation["entity"] == "198.51.100.20"
     assert correlation["sources"] == ["dns_answer", "lan_discovery", "service_exposure"]
+    assert result["collection_batch"]["evidence_items_with_provenance"] == 3
+    for item in correlation["evidence"]:
+        provenance = item["collection_provenance"]
+        assert provenance["source_identity_category"] == item["source"]
+        assert provenance["source_authenticity"] == "not_verified"
+        assert provenance["record_integrity"] == "not_checked"
+        assert provenance["collection_method"]
+        assert provenance["collected_at"]
+        assert provenance["timestamp_interpretation"] == "source_observation_time"
     assert result["attack_confirmed"] is False
 
 
@@ -90,6 +99,7 @@ def test_cross_layer_investigation_includes_supplied_security_patterns(monkeypat
     ]
     result = build_cross_layer_investigation(events)
     assert result["security_event_summary"]["finding_count"] == 1
+    assert result["collection_batch"]["evidence_items_with_provenance"] == 2
     assert result["correlation_count"] == 0
     assert result["attack_confirmed"] is False
 

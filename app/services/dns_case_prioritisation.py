@@ -28,7 +28,9 @@ def _evidence_strength(evidence: dict[str, Any]) -> tuple[int, list[str]]:
         )
     elif event_count > 0:
         score += 5
-        reasons.append("DNS observations are present, but the sample is small (+5 evidence points).")
+        reasons.append(
+            "DNS observations are present, but the sample is small (+5 evidence points)."
+        )
 
     components = evidence.get("components", {})
     diagnosis = components.get("failure_diagnosis", {})
@@ -46,7 +48,10 @@ def _evidence_strength(evidence: dict[str, Any]) -> tuple[int, list[str]]:
         reasons.append("Cross-component corroboration is present (+10 evidence points).")
     if diagnosis.get("diagnosis") in IGNORED_DIAGNOSES:
         score = min(score, 10)
-        reasons.append("The diagnosis is inconclusive or reports no failure pattern; evidence score is capped.")
+        reasons.append(
+            "The diagnosis is inconclusive or reports no failure pattern; "
+            "evidence score is capped."
+        )
     return min(score, 35), reasons
 
 

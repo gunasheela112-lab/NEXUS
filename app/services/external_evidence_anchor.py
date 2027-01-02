@@ -335,9 +335,13 @@ def verify_external_anchor_receipt_signature(
         "signature_algorithm": "Ed25519",
         "signature_key_id": key_id,
         "limitations": [
-            "Verification authenticates the signed receipt under the configured trusted public key.",
-            "It does not independently prove provider operation, storage retention, or timestamp accuracy.",
-            "Trust depends on secure out-of-band distribution and protection of the public-key configuration.",
-            "The corresponding private signing key must remain outside NEXUS and must never be committed.",
+            "Verification authenticates the signed receipt under the configured "
+            "trusted public key.",
+            "It does not independently prove provider operation, storage "
+            "retention, or timestamp accuracy.",
+            "Trust depends on secure out-of-band distribution and protection "
+            "of the public-key configuration.",
+            "The corresponding private signing key must remain outside NEXUS "
+            "and must never be committed.",
         ],
     }

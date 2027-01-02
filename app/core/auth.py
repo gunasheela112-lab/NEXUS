@@ -45,6 +45,15 @@ def require_anchor_role(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="External anchor API authentication is not configured.",
             )
+        if (
+            admin_token is not None
+            and analyst_token is not None
+            and hmac.compare_digest(admin_token, analyst_token)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Admin and analyst credentials must be different.",
+            )
 
         if admin_token is not None and hmac.compare_digest(supplied, admin_token):
             return "admin"

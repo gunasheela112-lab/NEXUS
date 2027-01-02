@@ -850,3 +850,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Operator verification is an attestation, not cryptographic identity or record-integrity verification. Those flags remain false.
 - Registry management is currently a local service foundation only; no unauthenticated public API was added. API integration must wait for authentication and role-based access controls.
 - Synthetic tests cover registration, review, expiry, validation, duplicate IDs, and audit append-only behaviour.
+
+
+## Evidence-to-registry matching
+
+- Cross-layer evidence now receives a registry-match assessment using an explicit `source_id`; matching by source category alone is prohibited.
+- The resolver distinguishes missing source identity, unavailable registry, unregistered source, category mismatch, pending/rejected/needs-review status, expired or not-yet-valid records, and operator-attested matches.
+- Only an exact source-ID and category match with an `operator_verified` review inside its validity window receives the `operator_attested_match` label.
+- This label represents operator attestation only. Source identity and record integrity remain unverified; no cryptographic proof is inferred.
+- Current collectors do not yet provide authenticated source IDs, so their evidence remains unmatched by default. This is intentional fail-closed behaviour.
+- Added synthetic tests for matching, missing identity, review state, category mismatch, expiry, and unavailable registry.

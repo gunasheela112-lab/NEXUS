@@ -550,3 +550,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Each finding includes the observed comparison and explicitly states that root cause is not confirmed.
 - Analysis uses only operator-imported DNS metadata. Different resolvers can have distinct policies, caches, filters, and upstream paths; missing observations can change the interpretation.
 - Added synthetic tests for resolver-specific and domain-specific patterns, NXDOMAIN separation, insufficient samples, empty history, and API bounds. No active probes, external lookups, packet payload capture, or configuration changes occur.
+
+
+## DNS query behaviour profiling
+
+- Added `app/services/dns_profile.py` to summarise imported DNS query metadata within a bounded recent time window.
+- Reports query-type and response-code distributions, top queried domains, per-resolver activity and error rates, import-source counts, and domains with NXDOMAIN responses.
+- Resolver error rates include SERVFAIL, REFUSED, and TIMEOUT; NXDOMAIN remains a negative answer and is not counted as a resolver transport error.
+- Added `GET /api/v1/network/dns/profile` with bounded event-history and time-window parameters.
+- The profile is descriptive: high query volume or concentrated domain activity is not automatically labelled suspicious. It does not infer user identity, device ownership, malicious intent, or root cause.
+- Added synthetic tests for distributions, resolver error rates, time-window filtering, empty history, and API validation. No active DNS probes, external lookups, packet payload capture, or configuration changes occur.

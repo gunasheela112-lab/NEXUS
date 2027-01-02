@@ -474,3 +474,10 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Reports review-record totals, unique exact signal keys, disposition counts, per-category counts, and the most recent review timestamp.
 - These are descriptive workflow metrics only. They are not false-positive rates, model accuracy, precision, or recall; those require a defined evaluation set and independently labelled ground truth.
 - Repeated reviews are counted as separate records, so the summary does not imply independent signal occurrences.
+
+
+## Analyst review history integrity
+
+- SQLite triggers now reject direct updates and deletes to `anomaly_signal_reviews`, enforcing append-only behaviour at the database layer as well as through the API.
+- Tests verify that both operations fail and the original disposition remains unchanged.
+- This protects records from ordinary application-level mutation; it is not tamper-proof against an administrator who can alter the database schema or file.

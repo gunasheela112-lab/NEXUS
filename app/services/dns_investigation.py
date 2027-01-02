@@ -39,10 +39,14 @@ def build_dns_investigation_recommendations(
                 "reason": finding["interpretation"],
                 "evidence": finding["domains_with_alternate_resolver_success"],
                 "steps": [
-                    "Confirm the resolver address and intended role with the network administrator.",
-                    "Compare resolver configuration, forwarding targets, and filtering policy with a known-good resolver.",
-                    "Review resolver service logs for matching SERVFAIL, REFUSED, or timeout observations.",
-                    "From an authorised test host, compare the same domain queries against the approved resolvers.",
+                    "Confirm the resolver address and intended role with the network "
+                    "administrator.",
+                    "Compare resolver configuration, forwarding targets, and filtering "
+                    "policy with a known-good resolver.",
+                    "Review resolver service logs for matching SERVFAIL, REFUSED, or "
+                    "timeout observations.",
+                    "From an authorised test host, compare the same domain queries against "
+                    "the approved resolvers.",
                 ],
                 "expected_observation": (
                     "Determine whether failures follow this resolver, its policy, or its upstream path."
@@ -64,9 +68,11 @@ def build_dns_investigation_recommendations(
                 "evidence": finding["resolvers_with_errors_but_other_domain_success"],
                 "steps": [
                     "Verify the queried domain spelling and intended hostname with its owner.",
-                    "Check the relevant record and delegation through the organisation's approved DNS administration process.",
+                    "Check the relevant record and delegation through the organisation's "
+                    "approved DNS administration process.",
                     "Compare resolver filtering, split-horizon DNS, and policy differences.",
-                    "Repeat a controlled query from an authorised host and record the response code.",
+                    "Repeat a controlled query from an authorised host and record the "
+                    "response code.",
                 ],
                 "expected_observation": (
                     "Determine whether the response is caused by domain data, delegation, or resolver policy."
@@ -126,8 +132,10 @@ def build_dns_investigation_recommendations(
             "evidence": {"nxdomain_count": item["count"]},
             "steps": [
                 "Confirm the hostname is expected to exist and check for spelling errors.",
-                "If the name should exist, ask its DNS administrator to verify records and delegation.",
-                "Check whether the observed NXDOMAIN responses are expected for application discovery or retired names.",
+                "If the name should exist, ask its DNS administrator to verify records "
+                "and delegation.",
+                "Check whether the observed NXDOMAIN responses are expected for "
+                "application discovery or retired names.",
             ],
             "expected_observation": (
                 "Establish whether the negative answers are expected or indicate missing DNS data."
@@ -150,8 +158,10 @@ def build_dns_investigation_recommendations(
                 "assessment": correlation["assessment"],
             },
             "steps": [
-                "Import a representative, time-stamped sample of DNS query metadata from an authorised source.",
-                "Include resolver address, query name, query type, response code, and observation time where available.",
+                "Import a representative, time-stamped sample of DNS query metadata "
+                "from an authorised source.",
+                "Include resolver address, query name, query type, response code, and "
+                "observation time where available.",
                 "Compare the same query set across relevant approved resolvers.",
             ],
             "expected_observation": (
@@ -170,9 +180,12 @@ def build_dns_investigation_recommendations(
         "root_cause_confirmed": False,
         "attack_confirmed": False,
         "limitations": [
-            "Recommendations are generated from imported DNS metadata and are not a confirmed diagnosis.",
-            "Steps are guidance only; NEXUS does not execute DNS queries, change resolver settings, or modify infrastructure.",
-            "Resolver policies, caches, filtering, upstream paths, and incomplete observations can affect the findings.",
+            "Recommendations are generated from imported DNS metadata and are not a "
+            "confirmed diagnosis.",
+            "Steps are guidance only; NEXUS does not execute DNS queries, change "
+            "resolver settings, or modify infrastructure.",
+            "Resolver policies, caches, filtering, upstream paths, and incomplete "
+            "observations can affect the findings.",
             "Perform checks only with appropriate authorisation and organisational procedures.",
         ],
     }

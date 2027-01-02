@@ -4,7 +4,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.core.auth import require_anchor_role
+from app.core.auth import require_operator_role
 from pydantic import BaseModel, Field, field_validator
 
 from app.services.alerts import evaluate_health_alerts, get_alert_history
@@ -128,7 +128,7 @@ from app.services.threat_intelligence import (
 router = APIRouter(
     prefix="/api/v1/network",
     tags=["Network"],
-    dependencies=[Depends(require_anchor_role("analyst"))],
+    dependencies=[Depends(require_operator_role("analyst"))],
 )
 
 
@@ -877,7 +877,7 @@ def get_dns_threat_intelligence(
 @router.post("/security/threat-intelligence/import")
 def import_threat_intelligence(
     request: ThreatIndicatorImportRequest,
-    _: str = Depends(require_anchor_role("admin")),
+    _: str = Depends(require_operator_role("admin")),
 ) -> dict[str, object]:
     """Import externally sourced indicators for local matching."""
     try:

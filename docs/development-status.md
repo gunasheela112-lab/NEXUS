@@ -619,3 +619,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Recommendation verification is derived from the latest analyst-recorded outcome. Only `issue_resolved` and `no_issue_found` count as completed; other outcomes remain pending or inconclusive.
 - The report explicitly states that evidence snapshots are historical, analyst outcomes are not independently verified, and a resolved workflow status is not proof of remediation or root cause.
 - Added synthetic service and API tests for report contents and missing-case handling.
+
+
+## Recurring DNS investigation case intelligence
+
+- Added `app/services/dns_case_trends.py` to compare saved DNS case snapshots and summarise repeated diagnosis labels, finding types, resolver-reliability signals, and recommendation categories.
+- Added `GET /api/v1/network/dns/cases/intelligence/trends` with a bounded case limit of 1–100.
+- A pattern is reported as recurring only when it appears in at least two saved cases. Results include case IDs, status counts, and the first/last case creation timestamps.
+- Review outcomes are aggregated descriptively; they are analyst-supplied and are not independently verified.
+- The trend response intentionally omits resolver IP addresses and queried domain names. It reports pattern labels and local case IDs for traceability.
+- Recurrence does not establish a shared root cause, compromise, or attack. Cases may overlap or use the same imported DNS observations.
+- Added synthetic tests for recurring labels, identifier omission, review outcome aggregation, insufficient case history, parameter validation, and API behaviour.

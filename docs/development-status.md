@@ -528,3 +528,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Persistence is opt-in through the POST endpoint; ordinary infrastructure intelligence GET requests remain non-persistent. The saved records can contain real local gateway and DNS addresses, so they remain in the configured local database and should not be published.
 - Comparisons describe observed state changes only. ICMP/DNS failures may reflect filtering or transient conditions and do not prove infrastructure failure or malicious activity.
 - Added synthetic tests for first-snapshot behaviour, configuration changes, reachability changes, bounded history, and API validation. No packet payloads are stored, no external lookup is made, and no network settings are changed.
+
+
+## DNS resolver reliability and response-code trends
+
+- Added `app/services/dns_reliability.py` to summarise imported DNS response codes by resolver and compare adjacent time windows anchored to the newest observed event.
+- Reports query totals, NOERROR successes, NXDOMAIN negative responses, resolver errors (SERVFAIL, REFUSED, TIMEOUT), and per-code counts.
+- Flags a resolver error-rate increase of at least 20 percentage points only when both adjacent windows contain at least three observations.
+- Added `GET /api/v1/network/dns/reliability` with bounded event history and window-size parameters.
+- Sparse history is explicitly labelled insufficient rather than healthy. NXDOMAIN is not counted as a resolver outage.
+- This is analysis of operator-imported metadata only; automatic DNS capture and active resolver probes are not enabled. Changes can reflect normal application behaviour, resolver policy, filtering, or transient conditions and do not establish root cause or malicious activity.
+- Added synthetic tests for response-code categorisation, resolver error-rate changes, insufficient samples, empty history, and API parameter validation. No payloads are stored or external DNS lookups performed.

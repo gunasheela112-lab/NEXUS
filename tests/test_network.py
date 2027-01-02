@@ -952,3 +952,31 @@ def test_cross_layer_evidence_quality_endpoint_validates_limit():
         "/api/v1/network/security/cross-layer-cases/intelligence/evidence-quality?limit=101"
     )
     assert response.status_code == 422
+
+
+def test_cross_layer_case_provenance_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "status": "integrity_match",
+        "integrity_match": True,
+        "tampering_confirmed": False,
+    }
+    monkeypatch.setattr(
+        network, "verify_cross_layer_case_provenance", lambda case_id: expected
+    )
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/9/provenance"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_case_provenance_endpoint_returns_not_found(monkeypatch):
+    def missing(case_id):
+        raise LookupError("Cross-layer investigation case was not found.")
+
+    monkeypatch.setattr(network, "verify_cross_layer_case_provenance", missing)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/999/provenance"
+    )
+    assert response.status_code == 404

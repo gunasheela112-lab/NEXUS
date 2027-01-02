@@ -13,7 +13,10 @@ def test_anchor_api_fails_closed_without_authentication_configuration(monkeypatc
     monkeypatch.delenv("NEXUS_ANCHOR_ADMIN_TOKEN", raising=False)
     monkeypatch.delenv("NEXUS_ANCHOR_ANALYST_TOKEN", raising=False)
 
-    response = client.get("/api/v1/security/external-anchors/keys")
+    response = client.get(
+        "/api/v1/security/external-anchors/keys",
+        headers={"Authorization": f"Bearer {ADMIN}"},
+    )
 
     assert response.status_code == 503
 

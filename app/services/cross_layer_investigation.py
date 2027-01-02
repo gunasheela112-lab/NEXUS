@@ -1,6 +1,7 @@
 """Unified cross-layer investigation from saved and explicitly supplied metadata."""
 
 from collections import defaultdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,38 @@ from app.services.discovery_history import get_discovery_events
 from app.services.dns_intelligence import get_dns_query_history
 from app.services.exposure_intelligence import build_service_exposure_intelligence
 from app.services.security_event_intelligence import analyse_security_events
+
+COLLECTION_METHODS = {
+    "dns_answer": "read_saved_dns_query_metadata",
+    "lan_discovery": "compare_authorised_discovery_scan_metadata",
+    "service_exposure": "derive_from_authorised_scan_port_changes",
+    "health_alert": "read_saved_health_alert_metadata",
+    "security_event": "analyse_caller_supplied_structured_event_batch",
+}
+
+
+def _attach_collection_provenance(
+    evidence: list[dict[str, Any]],
+    collected_at: str,
+) -> None:
+    """Attach traceability metadata without asserting source authenticity."""
+    for item in evidence:
+        source = item["source"]
+        item["collection_provenance"] = {
+            "collection_method": COLLECTION_METHODS[source],
+            "collected_at": collected_at,
+            "source_identity_category": source,
+            "source_record_reference_status": (
+                "not_available" if source == "security_event" else "derived_from_saved_records"
+            ),
+            "source_authenticity": "not_verified",
+            "record_integrity": "not_checked",
+            "timestamp_interpretation": (
+                "source_observation_time" if item.get("timestamp")
+                else "observation_time_not_available"
+            ),
+        }
+
 
 SEVERITY_BY_PRIORITY = {
     "high": "high",
@@ -94,6 +127,8 @@ def build_cross_layer_investigation(
                     "matched_role": field,
                 })
 
+    collection_time = datetime.now(UTC).isoformat()
+    _attach_collection_provenance(evidence, collection_time)
     correlations = correlate_evidence(evidence)
     source_counts: dict[str, int] = defaultdict(int)
     for item in evidence:
@@ -102,6 +137,12 @@ def build_cross_layer_investigation(
     return {
         "available": bool(evidence),
         "evidence_count": len(evidence),
+        "collection_batch": {
+            "collected_at": collection_time,
+            "evidence_items_with_provenance": len(evidence),
+            "source_authenticity": "not_verified",
+            "record_integrity": "not_checked",
+        },
         "source_counts": dict(sorted(source_counts.items())),
         "correlation_count": correlations["count"],
         "correlations": correlations["correlations"],
@@ -127,6 +168,10 @@ def build_cross_layer_investigation(
         ),
         "limitations": [
             "Supplied security events are analysed in memory and are not stored.",
+            "Collection provenance records NEXUS processing context, not independently "
+            "verified source identity or authenticity.",
+            "Collection timestamps describe when NEXUS assembled the evidence, not "
+            "when the underlying event necessarily occurred.",
             (
                 "Saved DNS, discovery, exposure, and alert records may contain real "
                 "local network identifiers; keep the database local."

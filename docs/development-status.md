@@ -882,3 +882,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Missing evidence, missing seals, unavailable keys, or any failed verification never count as verified.
 - Verification is performed when the report is generated; it does not modify saved evidence or create a separate tamper-proof audit log.
 - HMAC limitations remain: shared-secret trust, no independent source authentication, no replay/deletion protection, and no protection against an attacker with both database and key access.
+
+
+## Privacy-minimised external evidence anchoring
+
+- Added `app/services/external_evidence_anchor.py` to prepare a digest-only external anchor package after local snapshot-manifest verification succeeds.
+- Packages contain the snapshot SHA-256 digest, manifest version, capture timestamp, format, and deterministic anchor reference. They omit case IDs, titles, notes, entity identifiers, and evidence payloads.
+- Added comparison of a payload retrieved independently from an external store against the current locally verified case.
+- No external provider integration, network upload, or automatic storage is performed. The operator must store the exact payload in a separately administered immutable/append-only destination and retain its own timestamp and object/version receipt.
+- Package generation fails closed when local provenance is missing or the snapshot no longer matches its manifest.
+- Added synthetic tests for privacy exclusions, matching/mismatching external payloads, local tampering, and legacy cases.
+- This provides an export/verification foundation, not proof of external anchoring. Provider authenticity, receipt authenticity, retention, and separate administration remain external responsibilities.

@@ -762,3 +762,50 @@ def test_cross_layer_case_recommendations_returns_not_found(monkeypatch):
         "/api/v1/network/security/cross-layer-cases/999/recommendations"
     )
     assert response.status_code == 404
+
+
+
+def test_cross_layer_recommendation_review_endpoints(monkeypatch):
+    expected = {
+        "case_id": 9,
+        "count": 1,
+        "reviews": [{"recommendation_id": "cross-layer-review-1", "outcome": "no_issue_found"}],
+    }
+    recorded = {
+        "case_id": 9,
+        "recommendation_id": "cross-layer-review-1",
+        "outcome": "no_issue_found",
+    }
+    monkeypatch.setattr(network, "get_cross_layer_recommendation_reviews", lambda case_id: expected)
+    monkeypatch.setattr(
+        network, "record_cross_layer_recommendation_review",
+        lambda *args: recorded,
+    )
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/9/recommendation-reviews"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+    response = client.post(
+        "/api/v1/network/security/cross-layer-cases/9/recommendation-reviews",
+        json={
+            "recommendation_id": "cross-layer-review-1",
+            "outcome": "no_issue_found",
+            "notes": "Synthetic validation complete.",
+            "evidence_after": [{"source": "synthetic-check"}],
+        },
+    )
+    assert response.status_code == 200
+    assert response.json() == recorded
+
+
+def test_cross_layer_recommendation_review_endpoint_validates_payload():
+    response = client.post(
+        "/api/v1/network/security/cross-layer-cases/9/recommendation-reviews",
+        json={
+            "recommendation_id": "cross-layer-review-1",
+            "outcome": "no_issue_found",
+            "evidence_after": [{}] * 51,
+        },
+    )
+    assert response.status_code == 422

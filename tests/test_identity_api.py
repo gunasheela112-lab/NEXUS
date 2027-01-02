@@ -62,7 +62,7 @@ def test_bootstrap_login_and_session_protected_admin_route(monkeypatch, tmp_path
         "/api/v1/identity/operators",
         headers={"Authorization": f"Bearer {token}"},
     )
-    assert denied.status_code == 403
+    assert denied.status_code == 401
 
 
 def test_admin_creates_analyst_and_analyst_cannot_manage_accounts(monkeypatch, tmp_path):

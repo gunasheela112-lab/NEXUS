@@ -124,10 +124,17 @@ def test_dns_recommendation_review_validates_case_and_recommendation(tmp_path):
     db = tmp_path / "nexus.db"
     _seed_dns(db)
     case = create_dns_investigation_case("DNS review", db_path=db)
+    recommendation_id = list_dns_investigation_cases(db)["cases"][0]["recommendations"][
+        "recommendations"
+    ][0]["id"]
     with pytest.raises(ValueError, match="does not belong"):
-        record_dns_recommendation_review(case["id"], "unknown-review", "no_issue_found", db_path=db)
+        record_dns_recommendation_review(
+            case["id"], "unknown-review", "no_issue_found", db_path=db
+        )
     with pytest.raises(ValueError, match="Unsupported"):
-        record_dns_recommendation_review(case["id"], "dns-observation-review-1", "skip", db_path=db)
+        record_dns_recommendation_review(
+            case["id"], recommendation_id, "skip", db_path=db
+        )
 
 
 def test_dns_recommendation_reviews_are_append_only(tmp_path):

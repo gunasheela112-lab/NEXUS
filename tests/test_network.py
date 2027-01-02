@@ -582,3 +582,23 @@ def test_dns_case_report_endpoint_returns_not_found(monkeypatch):
     monkeypatch.setattr(network, "build_dns_investigation_case_report", missing)
     response = client.get("/api/v1/network/dns/cases/999/report")
     assert response.status_code == 404
+
+
+def test_dns_case_intelligence_trends_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "cases_analysed": 2,
+        "recurring_pattern_count": 1,
+        "recurring_patterns": [{"pattern": "resolver_specific_failure_pattern"}],
+        "root_cause_confirmed": False,
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(network, "analyse_dns_case_trends", lambda limit: expected)
+    response = client.get("/api/v1/network/dns/cases/intelligence/trends?limit=25")
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_dns_case_intelligence_trends_rejects_invalid_limit():
+    response = client.get("/api/v1/network/dns/cases/intelligence/trends?limit=101")
+    assert response.status_code == 422

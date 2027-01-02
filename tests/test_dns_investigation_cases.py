@@ -6,6 +6,7 @@ import pytest
 
 from app.services.dns_intelligence import record_dns_query_events
 from app.services.dns_investigation_cases import (
+    build_dns_investigation_case_report,
     create_dns_investigation_case,
     get_dns_case_activity,
     list_dns_investigation_cases,
@@ -186,3 +187,41 @@ def test_resolved_dns_case_must_be_reopened_before_more_reviews(tmp_path):
         record_dns_recommendation_review(
             case["id"], recommendation_id, "issue_still_present", db_path=db
         )
+
+
+def test_dns_case_report_combines_snapshot_reviews_and_activity(tmp_path):
+    db = tmp_path / "nexus.db"
+    _seed_dns(db)
+    case = create_dns_investigation_case("DNS report test", db_path=db)
+    saved = list_dns_investigation_cases(db)["cases"][0]
+    recommendation_id = saved["recommendations"]["recommendations"][0]["id"]
+
+    from app.services.dns_investigation_cases import record_dns_recommendation_review
+
+    record_dns_recommendation_review(
+        case["id"],
+        recommendation_id,
+        "issue_still_present",
+        "Synthetic check indicates the issue remains.",
+        [{"source": "synthetic_test", "result": "still_present"}],
+        db,
+    )
+    record_dns_case_activity(case["id"], "Analyst compared the sample logs.", db)
+
+    report = build_dns_investigation_case_report(case["id"], db)
+    assert report["available"] is True
+    assert report["report_type"] == "dns_investigation_case"
+    assert report["case"]["id"] == case["id"]
+    assert report["evidence_snapshot"]["events_analysed"] == 6
+    assert report["recommendation_summary"]["total"] >= 1
+    assert report["recommendation_summary"]["pending_or_inconclusive"] >= 1
+    assert report["review_summary"]["outcome_counts"]["issue_still_present"] == 1
+    assert report["activity_timeline"][-1]["detail"] == (
+        "Analyst compared the sample logs."
+    )
+    assert any("does not independently verify" in item for item in report["limitations"])
+
+
+def test_dns_case_report_rejects_missing_case(tmp_path):
+    with pytest.raises(LookupError, match="not found"):
+        build_dns_investigation_case_report(999, tmp_path / "missing.db")

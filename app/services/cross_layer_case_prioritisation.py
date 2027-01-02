@@ -255,7 +255,8 @@ def prioritise_cross_layer_cases(
             "Recurring patterns use source/signal labels and may reflect "
             "overlapping observations.",
             "Scores are workflow triage aids, not calibrated risk or attack probabilities.",
-            "The response omits case titles, analyst notes, entity identifiers, and evidence payloads.",
+            "The response omits case titles, analyst notes, entity identifiers, "
+            "and evidence payloads.",
             "No live checks, probes, external lookups, or infrastructure changes are performed.",
         ],
         "root_cause_confirmed": False,

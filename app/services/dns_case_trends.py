@@ -129,11 +129,20 @@ def analyse_dns_case_trends(
             "local traceability; resolver and domain identifiers are not returned."
         ),
         "limitations": [
-            "A repeated label across cases indicates recurrence in saved observations, not a confirmed common cause.",
+            (
+                "A repeated label across cases indicates recurrence in saved observations, "
+                "not a confirmed common cause."
+            ),
             "Cases may overlap in time or originate from the same imported DNS dataset.",
             "A pattern is listed as recurring only when it appears in at least two saved cases.",
-            "Recommendation review outcomes are analyst-supplied and are not independently verified.",
-            "This analysis does not reprocess live DNS traffic, execute probes, or change infrastructure.",
+            (
+                "Recommendation review outcomes are analyst-supplied and are not "
+                "independently verified."
+            ),
+            (
+                "This analysis does not reprocess live DNS traffic, execute probes, "
+                "or change infrastructure."
+            ),
         ],
         "root_cause_confirmed": False,
         "attack_confirmed": False,

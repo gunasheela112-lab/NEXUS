@@ -58,6 +58,9 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
         provenance = item["collection_provenance"]
         assert provenance["source_identity_category"] == item["source"]
         assert provenance["source_authenticity"] == "not_verified"
+        verification = provenance["source_verification"]
+        assert verification["verification_status"] == "not_verified"
+        assert verification["trusted_source"] is False
         assert provenance["record_integrity"] == "not_checked"
         assert provenance["collection_method"]
         assert provenance["collected_at"]
@@ -65,6 +68,9 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
             "source_observation_time" if item.get("timestamp")
             else "observation_time_not_available"
         )
+    assert result["source_verification"]["evidence_items_assessed"] == 3
+    assert result["source_verification"]["verified_evidence_items"] == 0
+    assert result["source_verification"]["trusted_source_categories"] == []
     assert result["attack_confirmed"] is False
 
 

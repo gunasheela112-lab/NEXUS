@@ -1,27 +1,36 @@
 # NEXUS Development Status
 
-## Implemented
+## Current implementation summary
 
-- Read-only local network interface discovery, including IPv4/IPv6 addresses, hardware (MAC) addresses, link status, speed, MTU, and traffic counters.
-- TCP connectivity checks to configured public endpoints.
-- SQLite-backed network snapshots and traffic-counter comparisons.
-- Explainable network change events between the two newest snapshots.
-- Local interface inventory API at `GET /api/v1/network/inventory`.
-- Browser monitoring dashboard with interface, event, connectivity, traffic, and history views.
+NEXUS has progressed beyond the initial interface-monitoring foundation. The current codebase includes these implemented capability groups:
 
-## Inventory identity notes
+- Local interface inventory, authorised private-subnet discovery, historical observations, and correlated network-change events.
+- Connectivity and network-health history, traffic comparisons, baselines, behavioural anomaly signals, performance/degradation analysis, and infrastructure context.
+- Service-exposure and device-role hints, threat-indicator matching, DNS intelligence, network-behaviour analysis, and cross-layer security-event correlation.
+- Network, DNS, and cross-layer investigation cases with activity timelines, analyst reviews, prioritisation, reporting, and outcome/trend analysis.
+- Evidence provenance, source registry matching, local cryptographic integrity seals, and privacy-minimised external evidence anchoring with receipt/signature verification.
+- Individual operator accounts with one-time administrator bootstrap, salted password hashes, expiring/revocable bearer sessions, admin/analyst role checks, and account deactivation.
+- A browser dashboard and FastAPI endpoints for the implemented workflows.
 
-The inventory currently represents local network interfaces observed by the machine running NEXUS. A MAC address is used as the identity when available; otherwise, the interface name is used as a fallback. This is not yet a scan of every device on the LAN, and a MAC address alone is not proof of a physical device's identity.
+The detailed sections below preserve the implementation history and describe individual components and their limitations.
 
-## Next milestones
+## Important interpretation and safety boundaries
 
-1. Add historical inventory observations so NEXUS can identify newly seen and no-longer-seen local interfaces over time.
-2. Add authorised LAN discovery with explicit scope and safe rate limits.
-3. Correlate inventory changes with connectivity and network events.
-4. Develop evidence-based security signals without treating ordinary network changes as confirmed attacks.
+- NEXUS findings are triage signals and hypotheses, not proof of a vulnerability, compromise, or attack.
+- IP addresses and MAC addresses are observations; they do not independently prove physical-device identity or ownership.
+- Service labels inferred from TCP ports are heuristic and do not establish service versions or exploitability.
+- LAN discovery must be explicitly authorised and scoped. Monitoring and discovery do not automatically block hosts or change network configuration.
+- Threat indicators and imported DNS/security evidence require source provenance and analyst validation.
+- External evidence anchoring depends on the configured provider and trust keys; local integrity verification is distinct from proof that an external event occurred.
 
-All current monitoring remains read-only. No network configuration changes or automatic blocking are performed.
+## Priority next milestones
 
+1. **Identity production hardening:** login rate limiting, password change/recovery, MFA or SSO integration, session-management controls, and user-attributed audit trails.
+2. **Collector and ingestion hardening:** documented schemas, strict input limits, source validation, replay/duplicate handling, and safe import paths for additional network/security telemetry.
+3. **Detection quality:** evaluate false positives with synthetic and lab datasets, improve confidence calibration, and preserve evidence provenance through every correlation stage.
+4. **Operational readiness:** deployment configuration, HTTPS and secret management, backups and retention, health/metrics visibility, and a documented recovery procedure.
+
+Production exposure is not recommended until the outstanding security and operational controls are implemented and independently reviewed.
 
 ## Historical inventory tracking
 

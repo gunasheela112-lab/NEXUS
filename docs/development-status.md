@@ -25,12 +25,11 @@ The detailed sections below preserve the implementation history and describe ind
 
 ## Current API authorization boundary
 
-- The 99 current network API routes have been inventoried with proposed analyst/admin permissions in [Network API Authorization Matrix](network-api-authorization-matrix.md). This is a design artefact only; route enforcement and dashboard authentication remain outstanding.
-
-- Individual operator accounts, bearer sessions, and admin/analyst role checks are implemented for identity administration and selected evidence-anchor operations.
-- The broader `/api/v1/network/*` route group does not yet consistently enforce operator authentication. These endpoints must currently be treated as trusted-local-use only; an instance reachable by an untrusted client may expose network evidence and accept investigation-data changes.
-- Do not expose NEXUS on a public or untrusted network. The presence of operator login endpoints does not mean the entire API is authenticated.
-- The next security milestone is a route-by-route authorization design with explicit read/write roles, safe local-development behaviour, and regression tests for every protected route. Avoid a blanket change that silently breaks the dashboard or existing local workflows.
+- The 99 current network API routes have been inventoried in the [Network API Authorization Matrix](network-api-authorization-matrix.md).
+- PR #7 implements a shared local-operator-session requirement for all `/api/v1/network/*` routes. Administrator sessions inherit analyst access; threat-indicator imports additionally require administrator access.
+- The dashboard now provides operator sign-in and sign-out. Its bearer token is held in JavaScript memory only; reloading the page requires signing in again.
+- Static external-anchor tokens are not accepted for network API access. Missing, expired, revoked, or deactivated operator sessions are rejected.
+- These changes are pending CI and merge verification. Continue to treat NEXUS as trusted-local-use only; authentication does not replace TLS, deployment hardening, or independent security review.
 
 ## Priority next milestones
 

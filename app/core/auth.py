@@ -91,3 +91,44 @@ def require_anchor_role(
         )
 
     return authenticate
+
+
+def require_operator_role(
+    required_role: str,
+) -> Callable[
+    [Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]],
+    str,
+]:
+    """Require a live local operator session; static anchor tokens are not accepted."""
+    if required_role not in {"analyst", "admin"}:
+        raise ValueError("Unsupported operator API role.")
+
+    def authenticate(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    ) -> str:
+        if credentials is None or credentials.scheme.lower() != "bearer":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Operator bearer session is required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        from app.services.operator_identity import resolve_operator_session
+
+        operator = resolve_operator_session(credentials.credentials)
+        if operator is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Operator session is invalid, revoked, or expired.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if operator["role"] == "admin":
+            return "admin"
+        if required_role == "analyst":
+            return "analyst"
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The operator account does not have the required role.",
+        )
+
+    return authenticate

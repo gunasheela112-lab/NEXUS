@@ -125,6 +125,6 @@ This is the proposed least-privilege baseline for the `/api/v1/network` router. 
 5. Verify that existing identity and external-anchor tests continue to pass and that no route remains unintentionally public.
 6. Keep all fixtures synthetic. Never place real usernames, passwords, tokens, addresses, MACs, hostnames, or captured traffic in tests or documentation.
 
-## Scope note
+## Implementation status
 
-This matrix is a design and audit artefact. It does not itself enable authentication or change runtime access behaviour. The enforcement change must be delivered separately with dashboard compatibility and regression coverage.
+The initial enforcement implementation is proposed in [PR #7](https://github.com/gunasheela112-lab/NEXUS/pull/7): shared operator-session protection for the network router, an administrator-only threat-indicator import, dashboard sign-in using an in-memory bearer token, and authorization regression tests. The matrix remains the route inventory and permission rationale; merge and CI status must be verified separately.

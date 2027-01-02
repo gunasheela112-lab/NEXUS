@@ -445,3 +445,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /api/v1/network/anomalies/quality` and a dashboard panel showing unique signals, repeated observations, duplicate counts, evidence, and limitations.
 - Added synthetic tests for duplicate grouping, distinct entity/source separation, empty input, and non-escalation of severity.
 - This is explainable signal organisation, not a definitive false-positive classifier. It cannot establish malicious intent, common cause, or independent recurrence from identical records.
+
+
+## Analyst-reviewed anomaly dispositions
+
+- Added `app/services/signal_reviews.py` with append-only SQLite history for analyst dispositions tied to exact entity, category, and source keys.
+- Supported dispositions: expected activity, false positive, needs investigation, and confirmed issue. These are human-entered review labels, not independently verified conclusions.
+- Added `POST /api/v1/network/anomalies/quality/reviews` and `GET /api/v1/network/anomalies/quality/reviews` with bounded history.
+- Latest disposition is exposed per exact signal key while every prior review remains in the audit history.
+- Review labels never suppress, delete, or automatically change anomaly severity. New observations remain visible for fresh review.
+- Added synthetic tests for append-only history, separate signal keys, invalid input, and bounded retrieval.
+- No external service is contacted and no network configuration or response action is performed.

@@ -46,6 +46,10 @@ from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
 from app.services.infrastructure_intelligence import build_infrastructure_intelligence
 from app.services.network_integrity import analyse_network_integrity
+from app.services.network_integrity_history import (
+    get_network_integrity_history,
+    record_network_integrity_assessment,
+)
 from app.services.network_degradation import analyse_network_degradation
 from app.services.root_cause import analyse_root_causes
 from app.services.investigation_assistant import build_investigation_assistant
@@ -176,6 +180,29 @@ def get_local_network_health(
         return get_network_health(domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/security/network-integrity/history")
+def save_network_integrity_assessment(
+    request: NetworkIntegrityRequest,
+) -> dict[str, object]:
+    """Analyse and explicitly save supplied integrity metadata in local SQLite."""
+    try:
+        return record_network_integrity_assessment(
+            request.observations,
+            expected_gateway=request.expected_gateway,
+            trusted_dhcp_servers=request.trusted_dhcp_servers,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/network-integrity/history")
+def list_network_integrity_assessments(
+    limit: int = Query(default=20, ge=1, le=100),
+) -> dict[str, object]:
+    """Return explicitly saved local network-integrity assessments."""
+    return get_network_integrity_history(limit=limit)
 
 
 @router.post("/security/network-integrity")

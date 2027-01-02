@@ -82,7 +82,7 @@ The verifier:
 - Accepts Ed25519 signatures encoded as Base64.
 - Uses a key ID to select a Base64-encoded 32-byte raw Ed25519 public key.
 - Verifies a deterministic canonical JSON representation of all receipt fields,
-  excluding only the detached signature, signature algorithm, and key ID fields.
+  excluding only the detached signature; the algorithm and key ID are themselves signed.
 - Rejects unsupported algorithms, missing/untrusted keys, malformed key/signature
   lengths, invalid Base64, and modified receipt content.
 - Returns `signature_verified` only after cryptographic verification succeeds.

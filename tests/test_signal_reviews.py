@@ -58,3 +58,27 @@ def test_empty_history_and_bounded_limit(tmp_path):
             "needs_investigation", db_path=database,
         )
     assert get_signal_review_history(limit=2, db_path=database)["count"] == 2
+
+
+def test_database_rejects_review_updates_and_deletes(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "nexus.db"
+    review = record_signal_review(
+        "192.0.2.10", "new_host", "discovery", "expected_activity", db_path=database
+    )
+
+    with sqlite3.connect(database) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "UPDATE anomaly_signal_reviews SET disposition = ? WHERE id = ?",
+                ("false_positive", review["id"]),
+            )
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "DELETE FROM anomaly_signal_reviews WHERE id = ?", (review["id"],)
+            )
+
+    history = get_signal_review_history(db_path=database)
+    assert history["count"] == 1
+    assert history["reviews"][0]["disposition"] == "expected_activity"

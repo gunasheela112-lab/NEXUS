@@ -175,7 +175,9 @@ def test_resolved_dns_case_must_be_reopened_before_more_reviews(tmp_path):
     db = tmp_path / "nexus.db"
     _seed_dns(db)
     case = create_dns_investigation_case("DNS review", db_path=db)
-    recommendation_id = list_dns_investigation_cases(db)["cases"][0]["recommendations"]["recommendations"][0]["id"]
+    recommendation_id = list_dns_investigation_cases(db)["cases"][0]["recommendations"][
+        "recommendations"
+    ][0]["id"]
     record_dns_recommendation_review(
         case["id"], recommendation_id, "no_issue_found", db_path=db
     )

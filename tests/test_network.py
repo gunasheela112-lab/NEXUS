@@ -347,3 +347,28 @@ def test_infrastructure_history_endpoints(monkeypatch):
 def test_infrastructure_history_rejects_invalid_limit():
     response = client.get("/api/v1/network/infrastructure/intelligence/history?limit=0")
     assert response.status_code == 422
+
+
+
+def test_dns_resolver_reliability_endpoint(monkeypatch):
+    expected = {
+        "events_analysed": 6,
+        "window_seconds": 600,
+        "resolvers": [],
+        "findings": [],
+        "finding_count": 0,
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(
+        network,
+        "analyse_dns_resolver_reliability",
+        lambda limit, window_seconds: expected,
+    )
+    response = client.get("/api/v1/network/dns/reliability?limit=100&window_seconds=600")
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_dns_resolver_reliability_rejects_invalid_window():
+    response = client.get("/api/v1/network/dns/reliability?window_seconds=30")
+    assert response.status_code == 422

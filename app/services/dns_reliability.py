@@ -116,13 +116,16 @@ def analyse_dns_resolver_reliability(
             "SERVFAIL, REFUSED, and TIMEOUT count as resolver errors."
         ),
         "limitations": [
-            "Only explicitly imported DNS metadata is analysed; automatic DNS capture is not enabled.",
-            "NXDOMAIN is reported separately as a negative response and is not counted as a resolver outage.",
+            "Only explicitly imported DNS metadata is analysed; "
+            "automatic DNS capture is not enabled.",
+            "NXDOMAIN is reported separately as a negative response and is not counted "
+            "as a resolver outage.",
             "A response-code change can reflect normal domain or application behaviour, filtering, "
             "transient network conditions, or resolver policy.",
             "At least three observations in each window are required for comparison; sparse data "
             "is reported as insufficient rather than treated as healthy.",
-            "These deterministic comparisons do not prove root cause, attack, or service-level availability.",
+            "These deterministic comparisons do not prove root cause, attack, "
+            "or service-level availability.",
             "No DNS packet payloads are stored and no external DNS lookup is performed.",
         ],
         "attack_confirmed": False,

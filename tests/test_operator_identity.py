@@ -144,13 +144,13 @@ def test_login_prunes_only_sessions_older_than_retention_window(tmp_path):
             """INSERT INTO nexus_operator_sessions
                (operator_id, token_hash, created_at, expires_at, revoked_at)
                VALUES (?, ?, ?, ?, NULL)""",
-            (account["operator_id"], "old-expired-hash", old, old, None),
+            (account["operator_id"], "old-expired-hash", old, old),
         )
         connection.execute(
             """INSERT INTO nexus_operator_sessions
                (operator_id, token_hash, created_at, expires_at, revoked_at)
                VALUES (?, ?, ?, ?, NULL)""",
-            (account["operator_id"], "recent-expired-hash", recent, recent, None),
+            (account["operator_id"], "recent-expired-hash", recent, recent),
         )
         connection.execute(
             """INSERT INTO nexus_operator_sessions

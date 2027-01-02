@@ -372,3 +372,25 @@ def test_dns_resolver_reliability_endpoint(monkeypatch):
 def test_dns_resolver_reliability_rejects_invalid_window():
     response = client.get("/api/v1/network/dns/reliability?window_seconds=30")
     assert response.status_code == 422
+
+
+
+def test_dns_failure_diagnosis_endpoint(monkeypatch):
+    expected = {
+        "events_analysed": 8,
+        "diagnosis": "likely_resolver_specific",
+        "resolver_summaries": [],
+        "domain_summaries": [],
+        "findings": [],
+        "finding_count": 0,
+        "root_cause_confirmed": False,
+    }
+    monkeypatch.setattr(network, "diagnose_dns_failures", lambda limit, window_seconds: expected)
+    response = client.get("/api/v1/network/dns/diagnosis?limit=100&window_seconds=600")
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_dns_failure_diagnosis_rejects_invalid_window():
+    response = client.get("/api/v1/network/dns/diagnosis?window_seconds=30")
+    assert response.status_code == 422

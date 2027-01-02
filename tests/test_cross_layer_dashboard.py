@@ -114,6 +114,39 @@ def test_dashboard_omits_sensitive_case_details(monkeypatch):
     assert "reasons" not in result["case_summary"]["highest_priority_cases"][0]
 
 
+def test_dashboard_reports_partial_source_coverage(monkeypatch):
+    monkeypatch.setattr(dashboard, "prioritise_cross_layer_cases", lambda limit: _priorities())
+    monkeypatch.setattr(dashboard, "analyse_cross_layer_case_trends", lambda limit: {"available": False})
+    monkeypatch.setattr(
+        dashboard, "analyse_cross_layer_recommendation_outcomes", lambda limit: _outcomes()
+    )
+
+    result = dashboard.build_cross_layer_dashboard_summary()
+
+    assert result["available"] is True
+    assert result["data_coverage"]["status"] == "partial"
+    assert result["data_coverage"]["available_section_count"] == 2
+    assert result["data_coverage"]["sections"] == {
+        "case_priorities": True,
+        "recurring_patterns": False,
+        "recommendation_outcomes": True,
+    }
+
+
+def test_dashboard_reports_unavailable_source_coverage(monkeypatch):
+    empty = {"available": False}
+    monkeypatch.setattr(dashboard, "prioritise_cross_layer_cases", lambda limit: empty)
+    monkeypatch.setattr(dashboard, "analyse_cross_layer_case_trends", lambda limit: empty)
+    monkeypatch.setattr(
+        dashboard, "analyse_cross_layer_recommendation_outcomes", lambda limit: empty
+    )
+
+    result = dashboard.build_cross_layer_dashboard_summary()
+
+    assert result["data_coverage"]["status"] == "unavailable"
+    assert result["data_coverage"]["available_section_count"] == 0
+
+
 def test_dashboard_validates_limit():
     with pytest.raises(ValueError, match="limit"):
         dashboard.build_cross_layer_dashboard_summary(limit=0)

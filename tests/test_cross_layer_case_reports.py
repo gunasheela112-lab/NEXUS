@@ -1,5 +1,6 @@
 """Tests for consolidated cross-layer case reports."""
 
+# ruff: noqa: I001
 from app.services.cross_layer_cases import create_cross_layer_case, record_cross_layer_case_activity
 from app.services.cross_layer_case_reports import build_cross_layer_case_report
 from app.services.cross_layer_recommendation_reviews import (

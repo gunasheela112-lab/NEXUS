@@ -436,3 +436,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /api/v1/network/health/behaviour-trends` with bounded history, window-size, and minimum-sample parameters.
 - Added a dashboard panel showing classifications, availability and latency changes, sample sufficiency, and limitations.
 - Uses deterministic thresholds and locally stored observations only. It does not train a predictive model, infer malicious activity, collect packet payloads, add active probes, or change network configuration.
+
+## Anomaly signal quality and duplicate reduction
+
+- Added `app/services/signal_quality.py` to group exact matches by entity, anomaly category, and source.
+- Repeated records are labelled for analyst review, and unique evidence is retained without silently discarding observations.
+- Severity is not escalated merely because a signal repeats; the report does not claim that repeated records are independent corroboration.
+- Added `GET /api/v1/network/anomalies/quality` and a dashboard panel showing unique signals, repeated observations, duplicate counts, evidence, and limitations.
+- Added synthetic tests for duplicate grouping, distinct entity/source separation, empty input, and non-escalation of severity.
+- This is explainable signal organisation, not a definitive false-positive classifier. It cannot establish malicious intent, common cause, or independent recurrence from identical records.

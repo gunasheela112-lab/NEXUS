@@ -560,3 +560,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /api/v1/network/dns/profile` with bounded event-history and time-window parameters.
 - The profile is descriptive: high query volume or concentrated domain activity is not automatically labelled suspicious. It does not infer user identity, device ownership, malicious intent, or root cause.
 - Added synthetic tests for distributions, resolver error rates, time-window filtering, empty history, and API validation. No active DNS probes, external lookups, packet payload capture, or configuration changes occur.
+
+
+## Combined DNS intelligence correlation
+
+- Added `app/services/dns_intelligence_correlation.py` to combine the DNS behaviour profile, cross-resolver/domain failure diagnosis, and adjacent-window resolver reliability analysis.
+- Corroborates a resolver-specific issue only when the same resolver has both a resolver-specific failure pattern across multiple domains and an increased error rate between comparable windows.
+- Returns component evidence alongside the combined assessment so the underlying observations remain inspectable.
+- Added `GET /api/v1/network/dns/correlation` with bounded event-history and time-window parameters.
+- Corroboration prioritises analyst review; it does not confirm root cause, compromise, or malicious activity. Different resolver policies, caches, filters, and upstream paths remain possible explanations.
+- Added synthetic tests for a corroborated resolver pattern, empty history, parameter bounds, and the API endpoint. No active DNS probes, external lookups, packet payload capture, or configuration changes occur.

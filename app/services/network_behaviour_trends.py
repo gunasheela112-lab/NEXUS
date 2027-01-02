@@ -133,8 +133,14 @@ def analyse_network_behaviour_trends(
         "limitations": [
             "Only recorded health-check observations are included; missing checks are unknown.",
             "A trend can reflect workload, endpoint, routing, or measurement changes.",
-            "TCP connection latency is not equivalent to packet latency or application performance.",
+            (
+                "TCP connection latency is not equivalent to packet latency "
+                "or application performance."
+            ),
             "Classification thresholds are deterministic review heuristics, not predictions.",
-            "No active probes are added by this analysis endpoint and no network settings are changed.",
+            (
+                "No active probes are added by this analysis endpoint and "
+                "no network settings are changed."
+            ),
         ],
     }

@@ -54,6 +54,14 @@ def require_anchor_role(
         admin_token = _configured_token("NEXUS_ANCHOR_ADMIN_TOKEN")
         analyst_token = _configured_token("NEXUS_ANCHOR_ANALYST_TOKEN")
         if admin_token is None and analyst_token is None:
+            from app.services.operator_identity import has_operator_accounts
+
+            if has_operator_accounts():
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Operator session is invalid, revoked, or expired.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="External anchor API authentication is not configured.",

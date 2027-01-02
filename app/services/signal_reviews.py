@@ -58,19 +58,23 @@ def record_signal_review(
     db_path: str | Path | None = None,
 ) -> dict[str, object]:
     """Append an analyst-supplied disposition; never suppress or delete a signal."""
-    values = {
-        "entity": entity.strip(),
-        "category": category.strip(),
-        "source": source.strip(),
-    }
+    raw_values = {"entity": entity, "category": category, "source": source}
+    if any(not isinstance(value, str) for value in raw_values.values()):
+        raise ValueError("Entity, category, and source must be strings.")
+    values = {key: value.strip() for key, value in raw_values.items()}
     if any(not value for value in values.values()):
         raise ValueError("Entity, category, and source are required.")
     if any(len(value) > 200 for value in values.values()):
         raise ValueError("Entity, category, and source must be 200 characters or fewer.")
+    if not isinstance(disposition, str):
+        raise ValueError("Disposition must be a string.")
+    disposition = disposition.strip()
     if disposition not in ALLOWED_DISPOSITIONS:
         raise ValueError(
             f"Disposition must be one of: {', '.join(sorted(ALLOWED_DISPOSITIONS))}."
         )
+    if not isinstance(notes, str):
+        raise ValueError("Notes must be a string.")
     cleaned_notes = notes.strip()
     if len(cleaned_notes) > 2000:
         raise ValueError("Notes must be 2000 characters or fewer.")

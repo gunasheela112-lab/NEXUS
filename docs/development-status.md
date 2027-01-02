@@ -418,3 +418,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added synthetic unit tests for current topology aggregation and the no-scan state.
 - Historical comparisons are limited to the latest comparable scans of the same subnet. TCP responses and subnet membership do not establish physical links, routing paths, device ownership, VLAN paths, or wireless associations.
 - No additional discovery probes are initiated by the intelligence endpoint; it reads previously recorded scan results and local configuration context.
+
+## Opt-in network integrity assessment history
+
+- Added `app/services/network_integrity_history.py` to persist operator-requested ARP, DHCP, and gateway integrity assessments in local SQLite.
+- Added `POST /api/v1/network/security/network-integrity/history` to analyse and explicitly save a bounded batch of supplied observations.
+- Added `GET /api/v1/network/security/network-integrity/history` to retrieve recent saved assessments with a bounded history limit.
+- Added a dashboard panel with a JSON observation editor, optional expected gateway and trusted DHCP server values, an explicit save action, and recent assessment history.
+- Persistence is opt-in: the existing stateless `POST /api/v1/network/security/network-integrity` endpoint remains available without saving history.
+- Saved records retain supplied observation metadata, which may include IP and MAC identifiers. The dashboard warns users not to submit sensitive real network data unless they intend local storage. Synthetic fixtures are used in automated tests.
+- This feature does not capture packets, perform ARP/DHCP probing, prove spoofing or malicious intent, transmit observations externally, or change network settings.

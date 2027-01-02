@@ -472,3 +472,46 @@ def test_dns_investigation_endpoint(monkeypatch):
 def test_dns_investigation_rejects_invalid_window():
     response = client.get("/api/v1/network/dns/investigation?window_seconds=30")
     assert response.status_code == 422
+
+
+def test_dns_case_management_endpoints(monkeypatch):
+    created = {"id": 7, "title": "DNS review", "status": "open"}
+    listed = {"cases": [created], "count": 1}
+    activity = {"case_id": 7, "count": 1, "activities": []}
+    monkeypatch.setattr(network, "create_dns_investigation_case", lambda *args: created)
+    monkeypatch.setattr(network, "list_dns_investigation_cases", lambda: listed)
+    monkeypatch.setattr(
+        network,
+        "update_dns_investigation_case_status",
+        lambda case_id, status: {"id": case_id, "status": status},
+    )
+    monkeypatch.setattr(network, "get_dns_case_activity", lambda case_id: activity)
+    monkeypatch.setattr(
+        network,
+        "record_dns_case_activity",
+        lambda case_id, detail: {"case_id": case_id, "detail": detail},
+    )
+
+    response = client.post(
+        "/api/v1/network/dns/cases",
+        json={"title": "DNS review", "notes": "Check resolver logs"},
+    )
+    assert response.status_code == 200
+    assert response.json() == created
+    assert client.get("/api/v1/network/dns/cases").json() == listed
+    assert client.patch(
+        "/api/v1/network/dns/cases/7", json={"status": "acknowledged"}
+    ).json() == {"id": 7, "status": "acknowledged"}
+    assert client.get("/api/v1/network/dns/cases/7/activity").json() == activity
+    assert client.post(
+        "/api/v1/network/dns/cases/7/activity",
+        json={"note": "Compared resolver logs"},
+    ).json() == {"case_id": 7, "detail": "Compared resolver logs"}
+
+
+def test_dns_case_creation_rejects_invalid_bounds():
+    response = client.post(
+        "/api/v1/network/dns/cases",
+        json={"title": "DNS review", "window_seconds": 30},
+    )
+    assert response.status_code == 422

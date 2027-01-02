@@ -7,7 +7,6 @@ import pytest
 from app.services.operator_identity import (
     bootstrap_first_admin,
     create_operator_account,
-    initialize_operator_identity_store,
     list_operator_accounts,
     login_operator,
     resolve_operator_session,

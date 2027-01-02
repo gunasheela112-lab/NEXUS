@@ -570,3 +570,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /api/v1/network/dns/correlation` with bounded event-history and time-window parameters.
 - Corroboration prioritises analyst review; it does not confirm root cause, compromise, or malicious activity. Different resolver policies, caches, filters, and upstream paths remain possible explanations.
 - Added synthetic tests for a corroborated resolver pattern, empty history, parameter bounds, and the API endpoint. No active DNS probes, external lookups, packet payload capture, or configuration changes occur.
+
+
+## DNS investigation recommendations
+
+- Added `app/services/dns_investigation.py` to translate DNS diagnosis, resolver reliability, and query-profile evidence into prioritised manual investigation steps.
+- Resolver-specific patterns recommend comparing approved resolver configuration, forwarding, filtering, service logs, and controlled queries.
+- Domain-specific patterns recommend checking hostname spelling, DNS records, delegation, and resolver policy differences.
+- Resolver reliability changes recommend reviewing service health, time-correlated logs, upstream paths, and recent authorised changes.
+- Repeated NXDOMAIN answers are handled separately as negative responses, not resolver transport errors.
+- Added `GET /api/v1/network/dns/investigation` with bounded history and time-window parameters.
+- The endpoint is guidance-only: it does not execute DNS queries, change resolver settings, or modify infrastructure. All recommendations require an authorised operator and do not confirm root cause or attack.
+- Added synthetic tests for resolver-specific recommendations, empty-history guidance, parameter validation, and API response behaviour.

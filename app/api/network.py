@@ -58,6 +58,7 @@ from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.signal_quality import build_signal_quality_report
 from app.services.signal_reviews import get_signal_review_history, record_signal_review
+from app.services.signal_review_intelligence import build_review_aware_signal_report
 from app.services.security_assessment import assess_network_events
 from app.services.security_event_intelligence import analyse_security_events
 from app.services.security_dns_correlation import correlate_security_events_with_dns
@@ -360,6 +361,15 @@ def get_anomaly_signal_quality() -> dict[str, object]:
     """Group duplicate anomaly signals while retaining all unique evidence."""
     anomalies = build_behavioural_anomalies()
     return build_signal_quality_report(anomalies.get("anomalies", []))
+
+
+@router.get("/anomalies/quality/review-intelligence")
+def get_review_aware_anomaly_signals() -> dict[str, object]:
+    """Expose current signals with their latest exact-match analyst review context."""
+    quality = build_signal_quality_report(
+        build_behavioural_anomalies().get("anomalies", [])
+    )
+    return build_review_aware_signal_report(quality.get("signals", []))
 
 
 @router.post("/anomalies/quality/reviews")

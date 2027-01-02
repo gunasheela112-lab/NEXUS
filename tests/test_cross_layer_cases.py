@@ -83,3 +83,79 @@ def test_cross_layer_case_report_omits_unrelated_personal_data(tmp_path):
     rendered = json.dumps(report)
     assert "203.0.113.44" in rendered
     assert "192.168.1.5" not in rendered
+
+
+def test_cross_layer_case_provenance_matches_saved_snapshot(tmp_path):
+    from app.services.cross_layer_cases import verify_cross_layer_case_provenance
+
+    db = tmp_path / "nexus.db"
+    snapshot = _snapshot()
+    snapshot["source_counts"] = {"dns_answer": 2, "lan_discovery": 1}
+    created = create_cross_layer_case("Synthetic provenance case", snapshot, db_path=db)
+
+    result = verify_cross_layer_case_provenance(created["id"], db_path=db)
+
+    assert result["available"] is True
+    assert result["status"] == "integrity_match"
+    assert result["integrity_match"] is True
+    assert result["hash_algorithm"] == "sha256"
+    assert result["source_categories_at_capture"] == ["dns_answer", "lan_discovery"]
+    assert len(result["original_snapshot_sha256"]) == 64
+    assert result["tampering_confirmed"] is False
+
+
+def test_cross_layer_case_provenance_detects_snapshot_change(tmp_path):
+    from app.services.cross_layer_cases import verify_cross_layer_case_provenance
+
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic integrity case", _snapshot(), db_path=db)
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "UPDATE cross_layer_cases SET snapshot_json = ? WHERE id = ?",
+            (json.dumps(_snapshot() | {"evidence_count": 99}), created["id"]),
+        )
+
+    result = verify_cross_layer_case_provenance(created["id"], db_path=db)
+    assert result["status"] == "integrity_mismatch"
+    assert result["integrity_match"] is False
+    assert result["tampering_confirmed"] is False
+
+
+def test_cross_layer_case_provenance_manifest_is_append_only(tmp_path):
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic immutable manifest", _snapshot(), db_path=db)
+    with sqlite3.connect(db) as connection:
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "UPDATE cross_layer_case_provenance SET snapshot_sha256 = 'changed' WHERE case_id = ?",
+                (created["id"],),
+            )
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute(
+                "DELETE FROM cross_layer_case_provenance WHERE case_id = ?",
+                (created["id"],),
+            )
+
+
+def test_legacy_cross_layer_case_has_no_retroactive_provenance(tmp_path):
+    from app.services.cross_layer_cases import verify_cross_layer_case_provenance
+
+    db = tmp_path / "nexus.db"
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            """CREATE TABLE cross_layer_cases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
+                notes TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL, snapshot_json TEXT NOT NULL
+            )"""
+        )
+        connection.execute(
+            """INSERT INTO cross_layer_cases
+            (title, notes, status, created_at, updated_at, snapshot_json)
+            VALUES ('Legacy synthetic case', '', 'open', '2027-01-01', '2027-01-01', ?)""",
+            (json.dumps(_snapshot()),),
+        )
+
+    result = verify_cross_layer_case_provenance(1, db_path=db)
+    assert result["available"] is False
+    assert result["status"] == "provenance_unavailable"

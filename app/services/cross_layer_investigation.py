@@ -127,11 +127,26 @@ def build_cross_layer_investigation(
         ),
         "limitations": [
             "Supplied security events are analysed in memory and are not stored.",
-            "Saved DNS, discovery, exposure, and alert records may contain real local network identifiers; keep the database local.",
-            "DNS answer and IP matches can be ambiguous because of shared hosting, NAT, proxies, CDNs, or address reuse.",
-            "Discovery and exposure evidence exists only when comparable authorised scans are available.",
-            "A matching entity does not prove common cause, communication, compromise, or attack.",
-            "No packet payloads are inspected, no live probes are launched, and no network or account settings are changed.",
+            (
+                "Saved DNS, discovery, exposure, and alert records may contain real "
+                "local network identifiers; keep the database local."
+            ),
+            (
+                "DNS answer and IP matches can be ambiguous because of shared hosting, "
+                "NAT, proxies, CDNs, or address reuse."
+            ),
+            (
+                "Discovery and exposure evidence exists only when comparable "
+                "authorised scans are available."
+            ),
+            (
+                "A matching entity does not prove common cause, communication, "
+                "compromise, or attack."
+            ),
+            (
+                "No packet payloads are inspected, no live probes are launched, "
+                "and no network or account settings are changed."
+            ),
         ],
         "root_cause_confirmed": False,
         "attack_confirmed": False,

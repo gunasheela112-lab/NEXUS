@@ -496,3 +496,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added API-level coverage for the review summary response contract and query-limit forwarding.
 - Added boundary checks confirming the endpoint rejects limits below 1 and above 500 with HTTP 422.
 - Service tests continue to cover disposition totals, category aggregation, unique signal counts and empty history.
+
+
+## Analyst review input validation
+
+- API validation trims surrounding whitespace from entity, category, source, disposition, and notes before applying field constraints.
+- Required signal identifiers reject blank values and remain limited to 200 characters; dispositions must match the four documented labels; notes remain optional and limited to 2,000 characters.
+- Whitespace-only notes are normalised to an empty string. Non-string values are rejected by API validation, and the service independently checks types and bounds for direct callers.
+- Added service and API tests for trimming, blank required fields, invalid dispositions, overlong values, optional notes, and incorrect data types.
+- Validation failures at the API boundary return HTTP 422. Review history remains append-only and no review label suppresses or changes anomaly severity.
+- All test data uses synthetic, non-identifying values.

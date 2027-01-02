@@ -539,3 +539,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Sparse history is explicitly labelled insufficient rather than healthy. NXDOMAIN is not counted as a resolver outage.
 - This is analysis of operator-imported metadata only; automatic DNS capture and active resolver probes are not enabled. Changes can reflect normal application behaviour, resolver policy, filtering, or transient conditions and do not establish root cause or malicious activity.
 - Added synthetic tests for response-code categorisation, resolver error-rate changes, insufficient samples, empty history, and API parameter validation. No payloads are stored or external DNS lookups performed.
+
+
+## Evidence-based DNS failure diagnosis
+
+- Added `app/services/dns_diagnosis.py` to compare DNS response patterns by resolver and queried domain within a bounded recent window.
+- Distinguishes likely resolver-specific patterns (one resolver errors across multiple domains while another resolver succeeds for those domains) from likely domain-specific patterns (multiple resolvers error on one domain while succeeding on other domains).
+- Reports NXDOMAIN separately as a negative DNS answer, not as proof of resolver failure. Insufficient samples and mixed outcomes remain inconclusive.
+- Added `GET /api/v1/network/dns/diagnosis` with bounded event history and window-size parameters.
+- Each finding includes the observed comparison and explicitly states that root cause is not confirmed.
+- Analysis uses only operator-imported DNS metadata. Different resolvers can have distinct policies, caches, filters, and upstream paths; missing observations can change the interpretation.
+- Added synthetic tests for resolver-specific and domain-specific patterns, NXDOMAIN separation, insufficient samples, empty history, and API bounds. No active probes, external lookups, packet payload capture, or configuration changes occur.

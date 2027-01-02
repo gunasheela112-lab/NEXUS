@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services.alerts import get_alert_history
+from app.services.collector_source_identity import configured_collector_source_id
 from app.services.correlation import correlate_evidence
 from app.services.discovery_history import get_discovery_events
 from app.services.dns_intelligence import get_dns_query_history
@@ -29,10 +30,12 @@ COLLECTION_METHODS = {
 def _attach_collection_provenance(
     evidence: list[dict[str, Any]],
     collected_at: str,
+    db_path: str | Path | None = None,
 ) -> None:
     """Attach traceability metadata without asserting source authenticity."""
     for item in evidence:
         source = item["source"]
+        configured_source_id = configured_collector_source_id(source)
         item["collection_provenance"] = {
             "collection_method": COLLECTION_METHODS[source],
             "collected_at": collected_at,
@@ -43,8 +46,9 @@ def _attach_collection_provenance(
             "source_authenticity": "not_verified",
             "record_integrity": "not_checked",
             "source_verification": assess_evidence_source(source),
+            "source_identity_configured": configured_source_id is not None,
             "source_registry_match": match_evidence_to_trusted_source(
-                source, item.get("source_id")
+                source, configured_source_id, db_path=db_path
             ),
             "timestamp_interpretation": (
                 "source_observation_time" if item.get("timestamp")
@@ -137,7 +141,7 @@ def build_cross_layer_investigation(
                 })
 
     collection_time = datetime.now(UTC).isoformat()
-    _attach_collection_provenance(evidence, collection_time)
+    _attach_collection_provenance(evidence, collection_time, db_path)
     correlations = correlate_evidence(evidence)
     source_counts: dict[str, int] = defaultdict(int)
     for item in evidence:

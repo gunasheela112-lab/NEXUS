@@ -9,7 +9,7 @@ NEXUS has progressed beyond the initial interface-monitoring foundation. The cur
 - Service-exposure and device-role hints, threat-indicator matching, DNS intelligence, network-behaviour analysis, and cross-layer security-event correlation.
 - Network, DNS, and cross-layer investigation cases with activity timelines, analyst reviews, prioritisation, reporting, and outcome/trend analysis.
 - Evidence provenance, source registry matching, local cryptographic integrity seals, and privacy-minimised external evidence anchoring with receipt/signature verification.
-- Individual operator accounts with one-time administrator bootstrap, salted password hashes, expiring/revocable bearer sessions, admin/analyst role checks, and account deactivation.
+- Individual operator accounts with one-time administrator bootstrap, salted password hashes, expiring/revocable bearer sessions, admin/analyst role checks, account deactivation, and bounded retention of old session records.
 - A browser dashboard and FastAPI endpoints for the implemented workflows.
 
 The detailed sections below preserve the implementation history and describe individual components and their limitations.
@@ -29,12 +29,14 @@ The detailed sections below preserve the implementation history and describe ind
 - PR #7 implements a shared local-operator-session requirement for all `/api/v1/network/*` routes. Administrator sessions inherit analyst access; threat-indicator imports additionally require administrator access.
 - The dashboard now provides operator sign-in and sign-out. Its bearer token is held in JavaScript memory only; reloading the page requires signing in again.
 - Static external-anchor tokens are not accepted for network API access. Missing, expired, revoked, or deactivated operator sessions are rejected.
-- These changes are pending CI and merge verification. Continue to treat NEXUS as trusted-local-use only; authentication does not replace TLS, deployment hardening, or independent security review.
+- Operator sign-in is throttled to five attempts per direct client in a rolling 15-minute window, with HTTP 429 and `Retry-After` after the limit. The limiter is process-local; multi-worker deployments need a shared limiter and deliberate proxy configuration.
+- Sessions older than the 30-day retention window are pruned during successful sign-in; recent expired/revoked rows are retained for the short window.
+- Continue to treat NEXUS as trusted-local-use only; authentication does not replace TLS, deployment hardening, or independent security review.
 
 ## Priority next milestones
 
-1. **Complete API authorization:** map read/write permissions across `/api/v1/network/*`, enforce operator identity consistently, and add unauthenticated/analyst/admin route tests.
-2. **Identity production hardening:** login rate limiting, password change/recovery, MFA or SSO integration, session-management controls, and user-attributed audit trails.
+1. **Identity production hardening:** password change/recovery, MFA or SSO integration, stronger session-management controls, and user-attributed audit trails.
+2. **Authorization review:** independently review route-by-route read/write permissions and expand regression tests for every route and role.
 3. **Collector and ingestion hardening:** documented schemas, strict input limits, source validation, replay/duplicate handling, and safe import paths for additional network/security telemetry.
 4. **Detection quality and operations:** evaluate false positives with synthetic/lab datasets; then address deployment, HTTPS/secrets, backups/retention, metrics, and recovery.
 

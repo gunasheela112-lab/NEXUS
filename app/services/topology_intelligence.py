@@ -33,7 +33,10 @@ def build_topology_intelligence() -> dict[str, Any]:
             },
             "limitations": [
                 "An authorised discovery scan is required to build a logical topology.",
-                "Configured gateway details are context only and are not linked to a scanned host without direct evidence.",
+                (
+                    "Configured gateway details are context only and are not linked "
+                    "to a scanned host without direct evidence."
+                ),
             ],
         }
 
@@ -62,9 +65,15 @@ def build_topology_intelligence() -> dict[str, Any]:
             "comparison_available": bool(changes.get("available")),
         },
         "limitations": [
-            "Historical change comparison is available only for the two newest scans of the same subnet.",
+            (
+                "Historical change comparison is available only for the two newest "
+                "scans of the same subnet."
+            ),
             "Subnet membership and TCP responses do not establish physical links or routing paths.",
-            "The configured gateway is shown as local configuration context, not as a verified scanned device.",
+            (
+                "The configured gateway is shown as local configuration context, "
+                "not as a verified scanned device."
+            ),
             "A host that stops responding may be offline or filtering the selected TCP ports.",
             "No device ownership, switch port, VLAN path, or wireless association is inferred.",
         ],

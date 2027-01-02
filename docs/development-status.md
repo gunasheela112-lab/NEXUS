@@ -791,3 +791,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Flags are labelled `potential_conflict_needs_review`; they are not proof of contradictory ground truth, attack activity, or root cause.
 - Historical snapshots without explicit comparable values remain not observed/not assessable.
 - Added synthetic tests for positive conflict flags, privacy exclusions, and stale-observation handling.
+
+
+## Cross-layer evidence quality indicators
+
+- Extended saved-case evidence assessment with timestamp coverage, valid timestamp counts, missing/invalid timestamp counts, and observation time span.
+- Added repeated source/signal/timestamp label counts to help identify possible duplicate collection.
+- Repeated labels are not counted as independent corroboration; timestamp presence does not establish clock accuracy.
+- Source reliability remains explicitly `not_assessed` because source-authenticity and integrity metadata are not currently captured.
+- No numeric confidence score or attack probability is generated.
+- Timestamp parsing normalises timezone-aware and timezone-naive values to UTC for comparison; naive timestamps are assumed UTC only for consistent arithmetic, not verified clock truth.
+- Added synthetic tests for partial timestamp coverage, repeated observations, and mixed timestamp formats.

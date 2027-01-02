@@ -1,0 +1,87 @@
+"""Tests for privacy-minimised external anchor packages."""
+
+import sqlite3
+
+from app.services.cross_layer_cases import create_cross_layer_case
+from app.services.external_evidence_anchor import (
+    build_external_anchor_package,
+    verify_external_anchor_payload,
+)
+
+
+def _snapshot():
+    return {
+        "available": True,
+        "evidence_count": 1,
+        "source_counts": {"dns_answer": 1},
+        "correlations": [{"entity": "192.0.2.55", "sources": ["dns_answer"]}],
+        "root_cause_confirmed": False,
+        "attack_confirmed": False,
+    }
+
+
+def test_anchor_package_contains_only_digest_metadata(tmp_path):
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic private title", _snapshot(), db_path=db)
+
+    result = build_external_anchor_package(created["id"], db_path=db)
+
+    assert result["available"] is True
+    assert result["external_anchor_created"] is False
+    assert result["payload"]["format"] == "nexus-external-anchor-v1"
+    assert len(result["payload"]["snapshot_digest"]) == 64
+    assert result["privacy"]["includes_case_id"] is False
+    assert result["privacy"]["includes_entity_identifiers"] is False
+    assert "192.0.2.55" not in str(result)
+    assert "Synthetic private title" not in str(result)
+
+
+def test_external_payload_matches_and_detects_changed_digest(tmp_path):
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic case", _snapshot(), db_path=db)
+    package = build_external_anchor_package(created["id"], db_path=db)
+
+    verified = verify_external_anchor_payload(
+        created["id"], package["payload"], db_path=db
+    )
+    altered = dict(package["payload"], snapshot_digest="0" * 64)
+    mismatch = verify_external_anchor_payload(created["id"], altered, db_path=db)
+
+    assert verified["status"] == "external_anchor_match"
+    assert verified["anchor_match"] is True
+    assert mismatch["status"] == "external_anchor_mismatch"
+    assert mismatch["anchor_match"] is False
+
+
+def test_no_package_when_local_snapshot_has_changed(tmp_path):
+    db = tmp_path / "nexus.db"
+    created = create_cross_layer_case("Synthetic tamper case", _snapshot(), db_path=db)
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            "UPDATE cross_layer_cases SET snapshot_json = ? WHERE id = ?",
+            ('{"available":true,"evidence_count":99}', created["id"]),
+        )
+
+    result = build_external_anchor_package(created["id"], db_path=db)
+
+    assert result["available"] is False
+    assert result["status"] == "local_integrity_not_verified"
+    assert result["external_anchor_created"] is False
+
+
+def test_legacy_case_without_manifest_cannot_be_anchored(tmp_path):
+    db = tmp_path / "nexus.db"
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            """CREATE TABLE cross_layer_cases (
+                id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL
+            )"""
+        )
+        connection.execute(
+            "INSERT INTO cross_layer_cases (id, snapshot_json) VALUES (1, ?)",
+            ('{"available":true}',),
+        )
+
+    result = build_external_anchor_package(1, db_path=db)
+    assert result["available"] is False
+    assert result["local_status"] == "provenance_unavailable"

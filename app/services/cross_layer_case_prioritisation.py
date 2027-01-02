@@ -7,6 +7,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from app.services.cross_layer_recommendations import build_cross_layer_recommendations
+
 
 COMPLETED_OUTCOMES = {"issue_resolved", "no_issue_found"}
 
@@ -150,9 +152,9 @@ def prioritise_cross_layer_cases(
     for row in rows:
         case_id = row["id"]
         snapshot = snapshots[case_id]
-        recommendations = snapshot.get("recommendations", {}).get("recommendations", [])
-        # Older snapshots may not embed recommendations; the current report engine
-        # derives them from the same saved snapshot when a report is requested.
+        recommendations = build_cross_layer_recommendations(snapshot).get(
+            "recommendations", []
+        )
         reviews = reviews_by_case.get(case_id, {})
         pending = []
         still_present = 0

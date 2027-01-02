@@ -57,6 +57,7 @@ from app.services.investigation_assistant import build_investigation_assistant
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
 from app.services.signal_quality import build_signal_quality_report
+from app.services.signal_reviews import get_signal_review_history, record_signal_review
 from app.services.security_assessment import assess_network_events
 from app.services.security_event_intelligence import analyse_security_events
 from app.services.security_dns_correlation import correlate_security_events_with_dns
@@ -97,6 +98,16 @@ class InvestigationCaseStatusRequest(BaseModel):
     """Explicit case workflow status update."""
 
     status: str
+
+class AnomalySignalReviewRequest(BaseModel):
+    """Analyst-supplied disposition for an exact grouped anomaly signal."""
+
+    entity: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=200)
+    source: str = Field(min_length=1, max_length=200)
+    disposition: str
+    notes: str = Field(default="", max_length=2000)
+
 
 class InvestigationCaseNoteRequest(BaseModel):
     """Analyst-authored note appended to a case activity timeline."""
@@ -349,6 +360,29 @@ def get_anomaly_signal_quality() -> dict[str, object]:
     """Group duplicate anomaly signals while retaining all unique evidence."""
     anomalies = build_behavioural_anomalies()
     return build_signal_quality_report(anomalies.get("anomalies", []))
+
+
+@router.post("/anomalies/quality/reviews")
+def create_anomaly_signal_review(request: AnomalySignalReviewRequest) -> dict[str, object]:
+    """Append an analyst disposition without suppressing future anomaly signals."""
+    try:
+        return record_signal_review(
+            request.entity,
+            request.category,
+            request.source,
+            request.disposition,
+            request.notes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/anomalies/quality/reviews")
+def list_anomaly_signal_reviews(
+    limit: int = Query(default=100, ge=1, le=500),
+) -> dict[str, object]:
+    """Return recent analyst dispositions and latest decisions per exact signal."""
+    return get_signal_review_history(limit=limit)
 
 
 @router.get("/anomalies")

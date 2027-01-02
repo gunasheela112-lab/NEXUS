@@ -1,4 +1,4 @@
-"""Process-local throttling for failed operator login attempts."""
+"""Process-local throttling for operator sign-in attempts."""
 
 from collections import deque
 from threading import Lock
@@ -19,7 +19,7 @@ def _client_key(request: Request) -> str:
 
 
 def begin_login_attempt(request: Request) -> str:
-    """Reserve a sign-in attempt, rejecting sources after five tries in the rolling window."""
+    """Reserve a sign-in attempt atomically within the rolling time window."""
     key = _client_key(request)
     now = monotonic()
     with _lock:
@@ -36,14 +36,13 @@ def begin_login_attempt(request: Request) -> str:
             retry_after = max(1, int(_WINDOW_SECONDS - (now - values[0])))
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many failed sign-in attempts. Try again later.",
+                detail="Too many sign-in attempts. Try again later.",
                 headers={"Retry-After": str(retry_after)},
             )
 
         if key not in _attempts and len(_attempts) >= _MAX_TRACKED_CLIENTS:
             oldest_key = min(_attempts, key=lambda item: _attempts[item][0])
             del _attempts[oldest_key]
-    with _lock:
         _attempts.setdefault(key, deque()).append(now)
     return key
 

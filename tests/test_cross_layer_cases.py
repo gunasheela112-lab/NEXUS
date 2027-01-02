@@ -127,7 +127,8 @@ def test_cross_layer_case_provenance_manifest_is_append_only(tmp_path):
     with sqlite3.connect(db) as connection:
         with pytest.raises(sqlite3.IntegrityError, match="append-only"):
             connection.execute(
-                "UPDATE cross_layer_case_provenance SET snapshot_sha256 = 'changed' WHERE case_id = ?",
+                "UPDATE cross_layer_case_provenance SET snapshot_sha256 = 'changed' "
+                "WHERE case_id = ?",
                 (created["id"],),
             )
         with pytest.raises(sqlite3.IntegrityError, match="append-only"):

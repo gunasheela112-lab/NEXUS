@@ -465,3 +465,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The response retains every current signal, includes the latest review context when an exact match exists, and reports reviewed/unreviewed counts.
 - Analyst review does not alter severity, suppress a finding, or assert that a new observation shares the cause of a previous one.
 - Added synthetic tests for latest-review selection, exact-source matching, visibility preservation, and empty history.
+
+
+## Analyst review effectiveness reporting
+
+- Added `app/services/signal_review_summary.py` and `tests/test_signal_review_summary.py`.
+- Added `GET /api/v1/network/anomalies/quality/review-summary` with a bounded history limit.
+- Reports review-record totals, unique exact signal keys, disposition counts, per-category counts, and the most recent review timestamp.
+- These are descriptive workflow metrics only. They are not false-positive rates, model accuracy, precision, or recall; those require a defined evaluation set and independently labelled ground truth.
+- Repeated reviews are counted as separate records, so the summary does not imply independent signal occurrences.

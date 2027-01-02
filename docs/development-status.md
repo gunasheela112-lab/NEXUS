@@ -938,3 +938,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Only the final status sets `external_anchor_verified=true`. Provider storage, retention enforcement, and timestamp accuracy remain independent claims requiring provider-specific or external evidence.
 - Added synthetic tests for a complete valid path, unsigned receipt, signed wrong digest, and tampered local snapshot.
 - No external network calls, uploads, private keys, or real personal/network data are involved.
+
+
+## Authenticated external evidence anchor API
+
+- Added a dedicated API router for receipt verification and trusted public-key lifecycle operations.
+- Added separate analyst/admin bearer roles. Analysts can verify receipts; admins can verify and administer public keys. Admin credentials inherit analyst access.
+- Credentials are read from `NEXUS_ANCHOR_ANALYST_TOKEN` and `NEXUS_ANCHOR_ADMIN_TOKEN`, must be at least 32 characters, and are compared with constant-time comparison. Missing configuration fails closed.
+- Key-management endpoints expose fingerprints and trust metadata only; public-key bytes are not returned by listing, and private keys are never accepted.
+- Verification API response is allowlisted and excludes provider labels, external object references, case snapshots, notes, and evidence payloads.
+- Added API tests for missing configuration, missing credentials, analyst/admin role separation, admin verification access, and response privacy.
+- This is a minimal shared-token role boundary, not a full identity provider. HTTPS, managed secret storage, network restrictions, rotation, rate limiting, and user-attributed audit trails are required before production exposure.

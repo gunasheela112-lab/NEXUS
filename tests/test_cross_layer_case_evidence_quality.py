@@ -147,3 +147,65 @@ def test_conflict_detector_ignores_old_or_single_source_values(tmp_path):
     assert result["case_assessments"][0]["conflicting_observations"]["status"] == (
         "not_observed_or_not_assessable"
     )
+
+
+def test_observation_quality_reports_timestamp_coverage_and_repetition(tmp_path):
+    db = tmp_path / "nexus.db"
+    snapshot = _snapshot()
+    evidence = {
+        "source": "dns_answer",
+        "signal": "dns_answer_observed",
+        "timestamp": "2027-01-02T10:00:00Z",
+    }
+    snapshot["correlations"][0]["evidence"] = [
+        evidence,
+        dict(evidence),
+        {
+            "source": "health_alert",
+            "signal": "health_alert",
+            "timestamp": "not-a-timestamp",
+        },
+        {
+            "source": "lan_discovery",
+            "signal": "host_newly_observed",
+        },
+    ]
+    _save(db, "Synthetic evidence quality case", snapshot)
+
+    result = assess_cross_layer_evidence_quality(db_path=db)
+    quality = result["case_assessments"][0]["observation_quality"]
+
+    assert quality["observation_count"] == 4
+    assert quality["timestamp_quality"] == {
+        "status": "partial",
+        "timestamped_count": 3,
+        "valid_timestamp_count": 2,
+        "missing_or_invalid_count": 2,
+    }
+    assert quality["repetition"]["repeated_label_groups"] == 1
+    assert quality["repetition"]["additional_repeated_observations"] == 1
+    assert quality["source_reliability"]["status"] == "not_assessed"
+
+
+def test_observation_quality_handles_naive_and_offset_timestamps(tmp_path):
+    db = tmp_path / "nexus.db"
+    snapshot = _snapshot()
+    snapshot["correlations"][0]["evidence"] = [
+        {
+            "source": "dns_answer",
+            "signal": "answer",
+            "timestamp": "2027-01-02T10:00:00",
+        },
+        {
+            "source": "health_alert",
+            "signal": "alert",
+            "timestamp": "2027-01-02T10:05:00+00:00",
+        },
+    ]
+    _save(db, "Synthetic timestamp case", snapshot)
+
+    result = assess_cross_layer_evidence_quality(db_path=db)
+    quality = result["case_assessments"][0]["observation_quality"]
+
+    assert quality["timestamp_quality"]["status"] == "complete"
+    assert quality["time_span"]["seconds"] == 300

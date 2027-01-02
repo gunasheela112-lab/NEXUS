@@ -168,3 +168,82 @@ def test_receipt_is_unavailable_when_local_snapshot_is_tampered(tmp_path):
 
     assert result["status"] == "local_integrity_not_verified"
     assert result["receipt_consistent"] is False
+
+
+def _signed_receipt():
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from app.services.external_evidence_anchor import _canonical_receipt_bytes
+
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    receipt = _receipt("a" * 64)
+    receipt["signature_algorithm"] = "Ed25519"
+    receipt["signature_key_id"] = "synthetic-archive-key-v1"
+    receipt["signature"] = base64.b64encode(
+        private_key.sign(_canonical_receipt_bytes(receipt))
+    ).decode("ascii")
+    keyring = {
+        "synthetic-archive-key-v1": base64.b64encode(public_key).decode("ascii")
+    }
+    return receipt, keyring
+
+
+def test_ed25519_receipt_signature_verifies_with_trusted_public_key():
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt_signature
+
+    receipt, keyring = _signed_receipt()
+
+    result = verify_external_anchor_receipt_signature(receipt, keyring)
+
+    assert result["status"] == "signature_verified"
+    assert result["signature_verified"] is True
+    assert result["receipt_authenticated"] is True
+    assert result["signature_algorithm"] == "Ed25519"
+
+
+def test_ed25519_receipt_signature_detects_tampering():
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt_signature
+
+    receipt, keyring = _signed_receipt()
+    receipt["object_reference"] = "archive/anchors/changed-object"
+
+    result = verify_external_anchor_receipt_signature(receipt, keyring)
+
+    assert result["status"] == "signature_invalid"
+    assert result["signature_verified"] is False
+    assert result["receipt_authenticated"] is False
+
+
+def test_ed25519_receipt_requires_operator_trusted_key():
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt_signature
+
+    receipt, _ = _signed_receipt()
+
+    missing_key = verify_external_anchor_receipt_signature(receipt, {})
+    unknown_key = verify_external_anchor_receipt_signature(
+        receipt, {"different-key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}
+    )
+
+    assert missing_key["status"] == "trusted_key_unavailable"
+    assert unknown_key["status"] == "trusted_key_not_found"
+    assert missing_key["receipt_authenticated"] is False
+    assert unknown_key["receipt_authenticated"] is False
+
+
+def test_ed25519_receipt_rejects_unsupported_algorithm():
+    from app.services.external_evidence_anchor import verify_external_anchor_receipt_signature
+
+    receipt, keyring = _signed_receipt()
+    receipt["signature_algorithm"] = "RSA"
+
+    result = verify_external_anchor_receipt_signature(receipt, keyring)
+
+    assert result["status"] == "unsupported_signature_algorithm"
+    assert result["receipt_authenticated"] is False

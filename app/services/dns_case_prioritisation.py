@@ -1,7 +1,7 @@
 """Evidence-explained prioritisation for saved DNS investigation cases."""
 
 import sqlite3
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -18,10 +18,14 @@ def _evidence_strength(evidence: dict[str, Any]) -> tuple[int, list[str]]:
     event_count = evidence.get("events_analysed", 0)
     if event_count >= 20:
         score += 15
-        reasons.append("At least 20 DNS observations were captured (+15 evidence points).")
+        reasons.append(
+            "At least 20 DNS observations were captured (+15 evidence points)."
+        )
     elif event_count >= 5:
         score += 10
-        reasons.append("At least 5 DNS observations were captured (+10 evidence points).")
+        reasons.append(
+            "At least 5 DNS observations were captured (+10 evidence points)."
+        )
     elif event_count > 0:
         score += 5
         reasons.append("DNS observations are present, but the sample is small (+5 evidence points).")
@@ -111,14 +115,16 @@ def prioritise_dns_investigation_cases(
             score += unresolved_points
             factors.append({"factor": "unresolved_recommendations", "points": unresolved_points})
             reasons.append(
-                f"{len(pending)} recommendation(s) do not have a completed review (+{unresolved_points})."
+                f"{len(pending)} recommendation(s) do not have a completed "
+                f"review (+{unresolved_points})."
             )
         persistent_points = min(still_present * 8, 24)
         if persistent_points:
             score += persistent_points
             factors.append({"factor": "issue_still_present", "points": persistent_points})
             reasons.append(
-                f"{still_present} recommendation(s) were last recorded as still present (+{persistent_points})."
+                f"{still_present} recommendation(s) were last recorded as "
+                f"still present (+{persistent_points})."
             )
 
         recurring_signatures = [
@@ -129,7 +135,9 @@ def prioritise_dns_investigation_cases(
         if recurrence_points:
             score += recurrence_points
             factors.append({"factor": "recurrence", "points": recurrence_points})
-            reasons.append("At least one diagnosis or finding label appears in another saved case (+10).")
+            reasons.append(
+                "At least one diagnosis or finding label appears in another saved case (+10)."
+            )
 
         status_points = {"open": 15, "acknowledged": 8, "resolved": 0}.get(case["status"], 0)
         if status_points:
@@ -165,10 +173,11 @@ def prioritise_dns_investigation_cases(
         "prioritised_case_count": len(results),
         "prioritised_cases": results,
         "method": (
-            "Deterministic heuristic: evidence breadth (maximum 35), unresolved recommendations "
-            "(maximum 20), still-present outcomes (maximum 24), recurrence (10), and workflow "
-            "status (maximum 15). Scores rank review urgency; they are not probabilities or "
-            "proof of impact, root cause, compromise, or attack."
+            "Deterministic heuristic: evidence breadth (maximum 35), unresolved "
+            "recommendations (maximum 20), still-present outcomes (maximum 24), "
+            "recurrence (10), and workflow status (maximum 15). Scores rank review "
+            "urgency; they are not probabilities or proof of impact, root cause, "
+            "compromise, or attack."
         ),
         "priority_bands": {
             "critical": "65 or more",
@@ -177,12 +186,21 @@ def prioritise_dns_investigation_cases(
             "low": "below 25",
         },
         "limitations": [
-            "Evidence strength reflects the presence and volume of saved evidence, not its independent validity.",
+            (
+                "Evidence strength reflects the presence and volume of saved evidence, "
+                "not its independent validity."
+            ),
             "Recommendation outcomes are analyst-entered and are not independently verified.",
             "Recurring labels may come from overlapping observations or a shared dataset.",
             "Priority scores are workflow aids, not calibrated risk or attack probabilities.",
-            "The response omits resolver addresses, queried domains, case titles, and analyst notes.",
-            "No live DNS traffic is processed, no probes are executed, and no infrastructure is changed.",
+            (
+                "The response omits resolver addresses, queried domains, case titles, "
+                "and analyst notes."
+            ),
+            (
+                "No live DNS traffic is processed, no probes are executed, "
+                "and no infrastructure is changed."
+            ),
         ],
         "root_cause_confirmed": False,
         "attack_confirmed": False,

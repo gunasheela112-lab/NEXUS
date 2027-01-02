@@ -15,6 +15,7 @@ from app.services.cross_layer_recommendations import build_cross_layer_recommend
 from app.services.cross_layer_case_reports import build_cross_layer_case_report
 from app.services.cross_layer_case_prioritisation import prioritise_cross_layer_cases
 from app.services.cross_layer_case_trends import analyse_cross_layer_case_trends
+from app.services.cross_layer_case_outcomes import analyse_cross_layer_recommendation_outcomes
 from app.services.cross_layer_recommendation_reviews import (
     get_cross_layer_recommendation_reviews,
     record_cross_layer_recommendation_review,

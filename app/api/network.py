@@ -16,6 +16,13 @@ from app.services.dns_diagnosis import diagnose_dns_failures
 from app.services.dns_profile import profile_dns_query_behaviour
 from app.services.dns_intelligence_correlation import correlate_dns_intelligence
 from app.services.dns_investigation import build_dns_investigation_recommendations
+from app.services.dns_investigation_cases import (
+    create_dns_investigation_case,
+    get_dns_case_activity,
+    list_dns_investigation_cases,
+    record_dns_case_activity,
+    update_dns_investigation_case_status,
+)
 from app.services.dns_intelligence import (
     analyse_dns_intelligence,
     get_dns_query_history,
@@ -107,6 +114,27 @@ class InvestigationCaseRequest(BaseModel):
 
     title: str = Field(min_length=1, max_length=120)
     notes: str = Field(default="", max_length=2000)
+
+
+class DNSInvestigationCaseRequest(BaseModel):
+    """Create a DNS case from the current imported evidence."""
+
+    title: str = Field(min_length=1, max_length=120)
+    notes: str = Field(default="", max_length=2000)
+    limit: int = Field(default=500, ge=1, le=500)
+    window_seconds: int = Field(default=3600, ge=60, le=86400)
+
+
+class DNSInvestigationCaseStatusRequest(BaseModel):
+    """Explicit DNS case workflow status update."""
+
+    status: str
+
+
+class DNSInvestigationCaseNoteRequest(BaseModel):
+    """Append an analyst note to a DNS case."""
+
+    note: str = Field(min_length=1, max_length=2000)
 
 
 class InvestigationCaseStatusRequest(BaseModel):
@@ -555,6 +583,63 @@ def import_dns_query_events(request: DNSQueryImportRequest) -> dict[str, object]
         return record_dns_query_events(request.events)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/dns/cases")
+def create_dns_case(request: DNSInvestigationCaseRequest) -> dict[str, object]:
+    """Capture current DNS evidence and recommendations in a persistent case."""
+    try:
+        return create_dns_investigation_case(
+            request.title,
+            request.notes,
+            request.limit,
+            request.window_seconds,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/dns/cases")
+def list_dns_cases() -> dict[str, object]:
+    """List saved DNS investigation cases with their evidence snapshots."""
+    return list_dns_investigation_cases()
+
+
+@router.patch("/dns/cases/{case_id}")
+def update_dns_case_status(
+    case_id: int,
+    request: DNSInvestigationCaseStatusRequest,
+) -> dict[str, object]:
+    """Update DNS case status after an explicit analyst decision."""
+    try:
+        return update_dns_investigation_case_status(case_id, request.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/dns/cases/{case_id}/activity")
+def get_dns_case_timeline(case_id: int) -> dict[str, object]:
+    """Return the append-only activity timeline for a DNS case."""
+    try:
+        return get_dns_case_activity(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/dns/cases/{case_id}/activity")
+def add_dns_case_note(
+    case_id: int,
+    request: DNSInvestigationCaseNoteRequest,
+) -> dict[str, object]:
+    """Append an analyst note to a DNS investigation case."""
+    try:
+        return record_dns_case_activity(case_id, request.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/dns/investigation")

@@ -194,7 +194,7 @@ def update_operator_access(
             if active_admins <= 1:
                 raise ValueError("The last active administrator cannot be demoted or disabled.")
         connection.execute(
-            "UPDATE nexus_operators SET role = ?, active = ? WHERE id = ?,
+            "UPDATE nexus_operators SET role = ?, active = ? WHERE id = ?",
             (role, int(active), operator_id),
         )
         if not active:

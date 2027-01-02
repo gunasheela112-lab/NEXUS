@@ -49,7 +49,7 @@ def build_dns_investigation_recommendations(
                     "the approved resolvers.",
                 ],
                 "expected_observation": (
-                    "Determine whether failures follow this resolver, its policy, "
+                    "Check whether failures follow the resolver, its policy, "
                     "or its upstream path."
                 ),
                 "requires_authorised_operator": True,
@@ -76,7 +76,7 @@ def build_dns_investigation_recommendations(
                     "response code.",
                 ],
                 "expected_observation": (
-                    "Determine whether the response is caused by domain data, "
+                    "Check whether the issue relates to domain data, "
                     "delegation, or resolver policy."
                 ),
                 "requires_authorised_operator": True,
@@ -109,7 +109,7 @@ def build_dns_investigation_recommendations(
                 "Check for recent authorised changes to forwarding, filtering, or network paths.",
             ],
             "expected_observation": (
-                "Identify whether the change is local to the resolver, upstream, "
+                "Locate whether the change is resolver-local, upstream, "
                 "or limited to a client segment."
             ),
             "requires_authorised_operator": True,
@@ -168,7 +168,7 @@ def build_dns_investigation_recommendations(
                 "Compare the same query set across relevant approved resolvers.",
             ],
             "expected_observation": (
-                "Collect enough comparable evidence to distinguish a resolver, "
+                "Collect comparable evidence to distinguish resolver, "
                 "domain, or transient pattern."
             ),
             "requires_authorised_operator": True,

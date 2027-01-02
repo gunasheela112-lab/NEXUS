@@ -1,6 +1,5 @@
 """Append-only analyst review history for grouped anomaly signals."""
 
-import json
 import os
 import sqlite3
 from datetime import UTC, datetime
@@ -116,7 +115,13 @@ def get_signal_review_history(
         "latest_by_signal": list(latest.values()),
         "limitations": [
             "Dispositions are analyst-supplied and are not independently verified.",
-            "A false-positive or expected-activity label records a review decision; it does not delete or suppress future signals.",
-            "Signal identity uses exact entity, category, and source strings; changed identifiers may create separate review histories.",
+            (
+                "A false-positive or expected-activity label records a review decision; "
+                "it does not delete or suppress future signals."
+            ),
+            (
+                "Signal identity uses exact entity, category, and source strings; changed "
+                "identifiers may create separate review histories."
+            ),
         ],
     }

@@ -399,3 +399,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The assistant does not execute diagnostics, change case status, suppress evidence, or perform response actions. Case notes and status changes remain separate explicit analyst actions.
 - A recorded diagnostic outcome is user-supplied and is not independently verified. Root-cause hypotheses remain unconfirmed; correlation does not prove causation.
 - Added synthetic unit tests for aggregation, deduplication, priority ordering, and empty evidence sources.
+
+## Gateway and infrastructure health intelligence
+
+- Added `app/services/infrastructure_intelligence.py` to combine local gateway/DNS configuration, bounded gateway and resolver health checks, device intelligence, and historical health records.
+- Added `GET /api/v1/network/infrastructure/intelligence` with a bounded history limit and optional test domain.
+- Reports review signals for missing gateway configuration, unsuccessful gateway ICMP response, DNS resolver test failures, and degraded historical target availability.
+- Added a dashboard panel showing gateway configuration, resolver results, device observations, historical health runs, and evidence-backed review signals.
+- Added synthetic unit tests for combined degraded observations and healthy observations.
+- The endpoint performs only bounded read-only checks. ICMP or DNS failures may be caused by filtering, policy, or transient conditions; they do not establish infrastructure failure or compromise.

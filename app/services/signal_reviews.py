@@ -33,6 +33,20 @@ def _ensure_table(connection: sqlite3.Connection) -> None:
         """CREATE INDEX IF NOT EXISTS idx_anomaly_signal_reviews_key
         ON anomaly_signal_reviews (entity, category, source, id)"""
     )
+    connection.execute(
+        """CREATE TRIGGER IF NOT EXISTS prevent_anomaly_signal_review_update
+        BEFORE UPDATE ON anomaly_signal_reviews
+        BEGIN
+            SELECT RAISE(ABORT, 'Analyst review history is append-only.');
+        END"""
+    )
+    connection.execute(
+        """CREATE TRIGGER IF NOT EXISTS prevent_anomaly_signal_review_delete
+        BEFORE DELETE ON anomaly_signal_reviews
+        BEGIN
+            SELECT RAISE(ABORT, 'Analyst review history is append-only.');
+        END"""
+    )
 
 
 def record_signal_review(

@@ -860,3 +860,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - This label represents operator attestation only. Source identity and record integrity remain unverified; no cryptographic proof is inferred.
 - Current collectors do not yet provide authenticated source IDs, so their evidence remains unmatched by default. This is intentional fail-closed behaviour.
 - Added synthetic tests for matching, missing identity, review state, category mismatch, expiry, and unavailable registry.
+
+
+## Local cryptographic evidence-integrity seals
+
+- Added `app/services/evidence_integrity.py` with canonical-JSON HMAC-SHA256 sealing and verification for evidence records.
+- Cross-layer investigation attaches a seal to each evidence record when a valid local key is configured; seals cover evidence and its collection provenance.
+- Configure `NEXUS_EVIDENCE_SIGNING_KEY` with at least 32 UTF-8 bytes and optionally set `NEXUS_EVIDENCE_SIGNING_KEY_ID`. Secrets are runtime-only and must never be committed.
+- Missing or invalid key configuration fails closed and marks records unsealed. Verification detects content changes and key-ID mismatches.
+- This is symmetric HMAC, not an asymmetric digital signature. It does not independently authenticate a source, prevent replay/deletion, or protect against an attacker who can access both the key and database. Only the active configured key is currently supported for verification.
+- Added synthetic tests for successful verification, content tampering, missing/short keys, invalid labels, and key rotation mismatch.
+- No key material or real network identifiers are included in repository files.

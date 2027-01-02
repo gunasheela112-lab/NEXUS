@@ -697,3 +697,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - SQLite triggers reject ordinary UPDATE and DELETE operations on review records. This is not tamper-proof against database administrators or direct file/schema changes.
 - Outcomes and after-check evidence are analyst-supplied and are not independently verified. NEXUS does not execute checks, assert root cause, confirm attacks, or change infrastructure.
 - Added synthetic tests for outcomes, evidence persistence, recommendation matching, validation, missing cases, append-only protections, and API behaviour.
+
+
+## Consolidated cross-layer case reports
+
+- Added a consolidated report builder combining the original point-in-time evidence snapshot, regenerated recommendations, latest analyst review per recommendation, full review history, outcome counts, and case activity timeline.
+- Added `GET /api/v1/network/security/cross-layer-cases/{case_id}/consolidated-report`.
+- A recommendation is labelled `verified_complete` only when its latest analyst-supplied outcome is `issue_resolved` or `no_issue_found`; later inconclusive or not-performed reviews return it to pending/inconclusive.
+- The report explicitly states that verification labels and case resolution are workflow records, not independent proof of remediation, root cause, or compromise. It performs no live checks or infrastructure changes.
+- Added synthetic service and API tests for report composition, latest-review precedence, evidence/history inclusion, and missing cases.

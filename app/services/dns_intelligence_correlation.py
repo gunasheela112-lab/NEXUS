@@ -107,11 +107,15 @@ def correlate_dns_intelligence(
         ),
         "limitations": [
             "All conclusions depend on the completeness and accuracy of imported DNS metadata.",
-            "The component analyses use different comparison rules and may have different sample sufficiency.",
-            "Different resolver policies, caches, filters, and upstream paths can explain observed differences.",
-            "A corroborated pattern prioritises investigation but does not establish root cause, compromise, or malicious activity.",
+            "The component analyses use different comparison rules and may have "
+            "different sample sufficiency.",
+            "Different resolver policies, caches, filters, and upstream paths can "
+            "explain observed differences.",
+            "A corroborated pattern prioritises investigation but does not establish "
+            "root cause, compromise, or malicious activity.",
             "NXDOMAIN remains a negative answer and is not treated as a resolver transport error.",
-            "No active DNS probes, external lookups, packet payload capture, or configuration changes occur.",
+            "No active DNS probes, external lookups, packet payload capture, "
+            "or configuration changes occur.",
         ],
         "root_cause_confirmed": False,
         "attack_confirmed": False,

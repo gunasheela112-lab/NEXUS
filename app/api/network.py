@@ -17,6 +17,7 @@ from app.services.dns_profile import profile_dns_query_behaviour
 from app.services.dns_intelligence_correlation import correlate_dns_intelligence
 from app.services.dns_investigation import build_dns_investigation_recommendations
 from app.services.dns_investigation_cases import (
+    build_dns_investigation_case_report,
     create_dns_investigation_case,
     get_dns_case_activity,
     get_dns_recommendation_reviews,
@@ -632,6 +633,15 @@ def update_dns_case_status(
         return update_dns_investigation_case_status(case_id, request.status)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/dns/cases/{case_id}/report")
+def get_dns_case_report(case_id: int) -> dict[str, object]:
+    """Return a consolidated report for a saved DNS investigation case."""
+    try:
+        return build_dns_investigation_case_report(case_id)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

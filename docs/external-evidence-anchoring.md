@@ -70,3 +70,48 @@ can be fabricated or altered. Provider signatures, authenticated API
 responses, independently trusted timestamps, object-lock configuration, and
 retention enforcement require a provider-specific integration and trust
 configuration. NEXUS makes no network requests in this milestone.
+
+
+## Cryptographically authenticated receipt signatures
+
+NEXUS now provides a provider-neutral Ed25519 detached-signature verifier:
+`verify_external_anchor_receipt_signature(receipt, trusted_public_keys)`.
+
+The verifier:
+
+- Accepts Ed25519 signatures encoded as Base64.
+- Uses a key ID to select a Base64-encoded 32-byte raw Ed25519 public key.
+- Verifies a deterministic canonical JSON representation of all receipt fields,
+  excluding only the detached signature, signature algorithm, and key ID fields.
+- Rejects unsupported algorithms, missing/untrusted keys, malformed key/signature
+  lengths, invalid Base64, and modified receipt content.
+- Returns `signature_verified` only after cryptographic verification succeeds.
+
+### Trust configuration
+
+The `trusted_public_keys` mapping must be supplied by trusted local operator
+configuration, for example:
+
+```python
+trusted_public_keys = {
+    "archive-key-2027": "<base64-encoded raw Ed25519 public key>"
+}
+```
+
+Do not accept the public key from the receipt itself as a trust anchor. The
+public key must be obtained and verified out-of-band, then protected against
+unauthorised changes. The provider or external archive must sign the canonical
+receipt with its corresponding private key. The private key must remain with
+the provider and must never be committed to NEXUS.
+
+A verified signature proves that the signed receipt content was produced by
+whoever controls the private key corresponding to the configured public key.
+It does not by itself prove the provider actually stored the object, enforce
+retention, or provide a trustworthy timestamp. Those claims require an
+authenticated provider integration, trusted timestamping, and independent
+retention verification.
+
+Signature verification is separate from receipt consistency checking:
+first validate the receipt fields and payload digest against the current local
+anchor package, then verify the signature against the trusted keyring. Both
+checks are required before treating a receipt as consistent and signed.

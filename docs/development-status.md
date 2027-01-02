@@ -837,3 +837,16 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Cross-layer evidence now carries an explicit source-verification assessment, and the investigation response includes a privacy-conscious summary grouped by source class and verification status.
 - Summary output omits entity identifiers and evidence payloads; it reports zero verified items until actual verification mechanisms exist.
 - Synthetic tests cover known categories, caller-supplied events, unsupported sources, empty input, and entity omission.
+
+
+## Operator-managed evidence source registry
+
+- Added a local SQLite registry for operator-defined evidence source records.
+- Registration requires a supported source category, bounded descriptive metadata, an allowlisted verification method, and a timezone-aware validity window.
+- New records always begin as `pending_review`; registration alone never grants trusted status.
+- An explicit operator review decision is required before a source can be marked `operator_verified`; rejected and needs-review states are also supported.
+- Trusted status is time-bounded and automatically becomes inactive outside the configured validity window.
+- Registry review events are append-only under ordinary SQLite operations. This is not tamper-proof against an administrator who can alter the database file or schema.
+- Operator verification is an attestation, not cryptographic identity or record-integrity verification. Those flags remain false.
+- Registry management is currently a local service foundation only; no unauthenticated public API was added. API integration must wait for authentication and role-based access controls.
+- Synthetic tests cover registration, review, expiry, validation, duplicate IDs, and audit append-only behaviour.

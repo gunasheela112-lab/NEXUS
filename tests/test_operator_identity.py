@@ -110,3 +110,14 @@ def test_invalid_password_and_duplicate_username_are_rejected(tmp_path):
     create_operator_account("analyst05", "synthetic-password-long", "analyst", db)
     with pytest.raises(ValueError):
         create_operator_account("ANALYST05", "another-synthetic-password", "analyst", db)
+
+
+
+def test_last_active_admin_cannot_be_demoted_or_disabled(tmp_path):
+    db = tmp_path / "identity.db"
+    admin = create_operator_account("soleadmin", "synthetic-password-long", "admin", db)
+
+    with pytest.raises(ValueError, match="last active administrator"):
+        update_operator_access(admin["operator_id"], "analyst", True, db)
+    with pytest.raises(ValueError, match="last active administrator"):
+        update_operator_access(admin["operator_id"], "admin", False, db)

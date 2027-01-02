@@ -18,8 +18,8 @@ def _client_key(request: Request) -> str:
     return request.client.host if request.client is not None else "unknown"
 
 
-def check_login_allowed(request: Request) -> str:
-    """Reject a source after five failed attempts in the rolling time window."""
+def begin_login_attempt(request: Request) -> str:
+    """Reserve a sign-in attempt, rejecting sources after five tries in the rolling window."""
     key = _client_key(request)
     now = monotonic()
     with _lock:
@@ -43,14 +43,9 @@ def check_login_allowed(request: Request) -> str:
         if key not in _attempts and len(_attempts) >= _MAX_TRACKED_CLIENTS:
             oldest_key = min(_attempts, key=lambda item: _attempts[item][0])
             del _attempts[oldest_key]
-    return key
-
-
-def record_login_failure(key: str) -> None:
-    """Record a failed attempt without persisting client network information."""
-    now = monotonic()
     with _lock:
         _attempts.setdefault(key, deque()).append(now)
+    return key
 
 
 def clear_login_failures(key: str) -> None:

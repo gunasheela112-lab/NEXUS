@@ -14,6 +14,7 @@ from app.services.cross_layer_investigation import build_cross_layer_investigati
 from app.services.cross_layer_recommendations import build_cross_layer_recommendations
 from app.services.cross_layer_case_reports import build_cross_layer_case_report
 from app.services.cross_layer_case_prioritisation import prioritise_cross_layer_cases
+from app.services.cross_layer_case_trends import analyse_cross_layer_case_trends
 from app.services.cross_layer_recommendation_reviews import (
     get_cross_layer_recommendation_reviews,
     record_cross_layer_recommendation_review,
@@ -1013,6 +1014,18 @@ def get_cross_layer_case_priorities(
     """Rank saved cross-layer cases using transparent triage heuristics."""
     try:
         return prioritise_cross_layer_cases(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+@router.get("/security/cross-layer-cases/intelligence/trends")
+def get_cross_layer_case_trends(
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict[str, object]:
+    """Summarise recurring source/signal patterns across saved cross-layer cases."""
+    try:
+        return analyse_cross_layer_case_trends(limit=limit)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

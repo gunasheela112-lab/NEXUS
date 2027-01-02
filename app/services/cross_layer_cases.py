@@ -1,5 +1,6 @@
 """Persistent case management for unified cross-layer investigations."""
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -10,6 +11,29 @@ from typing import Any
 
 def _database_path(db_path: str | Path | None = None) -> Path:
     return Path(db_path or os.getenv("NEXUS_DATABASE_PATH", "data/nexus.db"))
+
+
+def _canonical_snapshot(snapshot: dict[str, Any]) -> str:
+    """Serialise a snapshot deterministically for integrity comparison."""
+    return json.dumps(snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def _snapshot_provenance(snapshot: dict[str, Any], captured_at: str) -> dict[str, Any]:
+    """Build a minimal, non-identifying provenance manifest for a saved snapshot."""
+    source_categories = sorted(
+        source
+        for source, count in snapshot.get("source_counts", {}).items()
+        if isinstance(source, str) and isinstance(count, int) and count > 0
+    )
+    digest = hashlib.sha256(_canonical_snapshot(snapshot).encode("utf-8")).hexdigest()
+    return {
+        "snapshot_sha256": digest,
+        "hash_algorithm": "sha256",
+        "manifest_version": 1,
+        "evidence_count": snapshot.get("evidence_count", 0),
+        "source_categories": source_categories,
+        "captured_at": captured_at,
+    }
 
 
 def _ensure(connection: sqlite3.Connection) -> None:
@@ -23,6 +47,28 @@ def _ensure(connection: sqlite3.Connection) -> None:
             updated_at TEXT NOT NULL,
             snapshot_json TEXT NOT NULL
         )"""
+    )
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS cross_layer_case_provenance (
+            case_id INTEGER PRIMARY KEY,
+            snapshot_sha256 TEXT NOT NULL,
+            hash_algorithm TEXT NOT NULL,
+            manifest_version INTEGER NOT NULL,
+            evidence_count INTEGER NOT NULL,
+            source_categories_json TEXT NOT NULL,
+            captured_at TEXT NOT NULL,
+            FOREIGN KEY(case_id) REFERENCES cross_layer_cases(id)
+        )"""
+    )
+    connection.execute(
+        """CREATE TRIGGER IF NOT EXISTS cross_layer_provenance_no_update
+        BEFORE UPDATE ON cross_layer_case_provenance
+        BEGIN SELECT RAISE(ABORT, 'Cross-layer provenance is append-only.'); END"""
+    )
+    connection.execute(
+        """CREATE TRIGGER IF NOT EXISTS cross_layer_provenance_no_delete
+        BEFORE DELETE ON cross_layer_case_provenance
+        BEGIN SELECT RAISE(ABORT, 'Cross-layer provenance is append-only.'); END"""
     )
     connection.execute(
         """CREATE TABLE IF NOT EXISTS cross_layer_case_activity (
@@ -79,6 +125,22 @@ def create_cross_layer_case(
             VALUES (?, 'case_created', ?, ?)""",
             (case_id, "Captured unified cross-layer evidence snapshot.", now),
         )
+        provenance = _snapshot_provenance(snapshot, now)
+        connection.execute(
+            """INSERT INTO cross_layer_case_provenance
+            (case_id, snapshot_sha256, hash_algorithm, manifest_version,
+             evidence_count, source_categories_json, captured_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (
+                case_id,
+                provenance["snapshot_sha256"],
+                provenance["hash_algorithm"],
+                provenance["manifest_version"],
+                provenance["evidence_count"],
+                json.dumps(provenance["source_categories"]),
+                provenance["captured_at"],
+            ),
+        )
     return {
         "id": case_id,
         "title": cleaned_title,
@@ -88,6 +150,62 @@ def create_cross_layer_case(
         "updated_at": now,
         "evidence_count": snapshot.get("evidence_count", 0),
         "correlation_count": snapshot.get("correlation_count", 0),
+    }
+
+
+def verify_cross_layer_case_provenance(
+    case_id: int,
+    db_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Compare a saved snapshot with its original local SHA-256 manifest."""
+    path = _database_path(db_path)
+    if not path.exists():
+        raise LookupError("Cross-layer investigation case was not found.")
+    with sqlite3.connect(path) as connection:
+        connection.row_factory = sqlite3.Row
+        case = connection.execute(
+            "SELECT snapshot_json FROM cross_layer_cases WHERE id = ?", (case_id,)
+        ).fetchone()
+        if case is None:
+            raise LookupError("Cross-layer investigation case was not found.")
+        manifest = connection.execute(
+            """SELECT snapshot_sha256, hash_algorithm, manifest_version,
+            evidence_count, source_categories_json, captured_at
+            FROM cross_layer_case_provenance WHERE case_id = ?""",
+            (case_id,),
+        ).fetchone()
+    if manifest is None:
+        return {
+            "available": False,
+            "status": "provenance_unavailable",
+            "reason": "This case predates provenance manifests or has no stored manifest.",
+            "tampering_confirmed": False,
+        }
+
+    snapshot = json.loads(case["snapshot_json"])
+    current_digest = hashlib.sha256(
+        _canonical_snapshot(snapshot).encode("utf-8")
+    ).hexdigest()
+    intact = current_digest == manifest["snapshot_sha256"]
+    return {
+        "available": True,
+        "status": "integrity_match" if intact else "integrity_mismatch",
+        "hash_algorithm": manifest["hash_algorithm"],
+        "manifest_version": manifest["manifest_version"],
+        "original_snapshot_sha256": manifest["snapshot_sha256"],
+        "current_snapshot_sha256": current_digest,
+        "evidence_count_at_capture": manifest["evidence_count"],
+        "source_categories_at_capture": json.loads(manifest["source_categories_json"]),
+        "captured_at": manifest["captured_at"],
+        "integrity_match": intact,
+        "tampering_confirmed": False,
+        "limitations": [
+            "A matching hash detects snapshot changes only while the manifest remains trustworthy.",
+            "The manifest and snapshot share the same local database and lack an external signature.",
+            "A database administrator able to rewrite the database can alter both values.",
+            "A matching hash does not prove the original observations were accurate or authentic.",
+            "Legacy cases without a manifest are not retroactively assigned provenance.",
+        ],
     }
 
 

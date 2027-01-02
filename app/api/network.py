@@ -18,6 +18,7 @@ from app.services.cross_layer_case_trends import analyse_cross_layer_case_trends
 from app.services.cross_layer_case_outcomes import analyse_cross_layer_recommendation_outcomes
 from app.services.cross_layer_dashboard import build_cross_layer_dashboard_summary
 from app.services.cross_layer_case_activity_trends import analyse_cross_layer_case_activity_trends
+from app.services.cross_layer_case_evidence_quality import assess_cross_layer_evidence_quality
 from app.services.cross_layer_recommendation_reviews import (
     get_cross_layer_recommendation_reviews,
     record_cross_layer_recommendation_review,
@@ -1019,6 +1020,17 @@ def get_cross_layer_case_activity_trends(
     """Compare source/signal rates across older and newer saved case groups."""
     try:
         return analyse_cross_layer_case_activity_trends(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/cross-layer-cases/intelligence/evidence-quality")
+def get_cross_layer_evidence_quality(
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict[str, object]:
+    """Describe saved-case evidence coverage and cross-source agreement."""
+    try:
+        return assess_cross_layer_evidence_quality(limit=limit)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

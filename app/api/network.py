@@ -51,6 +51,7 @@ from app.services.network_integrity_history import (
     record_network_integrity_assessment,
 )
 from app.services.network_degradation import analyse_network_degradation
+from app.services.network_behaviour_trends import analyse_network_behaviour_trends
 from app.services.root_cause import analyse_root_causes
 from app.services.investigation_assistant import build_investigation_assistant
 from app.services.network_performance import measure_network_performance
@@ -358,6 +359,23 @@ def get_network_health_baselines(
         minimum_samples=minimum_samples,
         history_limit=history_limit,
     )
+
+
+@router.get("/health/behaviour-trends")
+def get_network_behaviour_trends(
+    history_limit: int = Query(default=100, ge=10, le=500),
+    window_size: int = Query(default=5, ge=3, le=50),
+    minimum_samples: int = Query(default=3, ge=2, le=50),
+) -> dict[str, object]:
+    """Compare recent network behaviour with the preceding observation window."""
+    try:
+        return analyse_network_behaviour_trends(
+            history_limit=history_limit,
+            window_size=window_size,
+            minimum_samples=minimum_samples,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/health/degradation")

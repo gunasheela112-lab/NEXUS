@@ -30,6 +30,7 @@ from app.services.cross_layer_cases import (
     list_cross_layer_cases,
     record_cross_layer_case_activity,
     update_cross_layer_case_status,
+    verify_cross_layer_case_provenance,
 )
 from app.services.correlation import build_correlation_analysis
 from app.services.dns_reliability import analyse_dns_resolver_reliability
@@ -959,6 +960,15 @@ def create_saved_cross_layer_case(
 def list_saved_cross_layer_cases() -> dict[str, object]:
     """List recent cross-layer investigation cases."""
     return list_cross_layer_cases()
+
+
+@router.get("/security/cross-layer-cases/{case_id}/provenance")
+def get_saved_cross_layer_case_provenance(case_id: int) -> dict[str, object]:
+    """Verify the saved snapshot against its original local provenance manifest."""
+    try:
+        return verify_cross_layer_case_provenance(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/security/cross-layer-cases/{case_id}/report")

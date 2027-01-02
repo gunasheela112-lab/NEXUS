@@ -12,8 +12,8 @@ from app.services.trusted_external_anchor_keys import (
     get_active_external_anchor_public_keys,
     list_external_anchor_public_keys,
     register_external_anchor_public_key,
-    revoke_external_anchor_public_key,
     review_external_anchor_public_key,
+    revoke_external_anchor_public_key,
     verify_external_anchor_receipt_with_registry,
 )
 

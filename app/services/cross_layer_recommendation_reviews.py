@@ -8,7 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from app.services.cross_layer_cases import get_cross_layer_case_report
-from app.services.cross_layer_recommendations import build_cross_layer_recommendations
+from app.services.cross_layer_recommendations import (
+    build_cross_layer_recommendations,
+)
 
 
 ALLOWED_CROSS_LAYER_REVIEW_OUTCOMES = {
@@ -94,7 +96,14 @@ def record_cross_layer_recommendation_review(
             """INSERT INTO cross_layer_recommendation_reviews
             (case_id, recommendation_id, outcome, notes, evidence_after_json, recorded_at)
             VALUES (?, ?, ?, ?, ?, ?)""",
-            (case_id, cleaned_id, outcome, cleaned_notes, json.dumps(evidence, sort_keys=True), now),
+            (
+                case_id,
+                cleaned_id,
+                outcome,
+                cleaned_notes,
+                json.dumps(evidence, sort_keys=True),
+                now,
+            ),
         )
         connection.execute(
             """INSERT INTO cross_layer_case_activity

@@ -751,3 +751,11 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Priority scores remain deterministic triage heuristics; recurrence is not proof of a common cause; analyst-entered outcomes are not independently verified.
 - The summary reads saved case snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
 - Added synthetic tests for aggregation, empty history, sensitive-detail omission, limit validation, and API behaviour.
+
+
+## Cross-layer dashboard data coverage
+
+- Extended the cross-layer dashboard summary with explicit availability for case priorities, recurring patterns, and recommendation outcomes.
+- Added `data_coverage.status` values `complete`, `partial`, and `unavailable`, plus the count and per-section availability flags.
+- Coverage indicates whether saved-data sources returned information; it does not measure observation completeness, data quality, or monitoring health.
+- Added synthetic tests for partial and unavailable source coverage.

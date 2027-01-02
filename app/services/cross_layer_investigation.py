@@ -9,6 +9,7 @@ from app.services.alerts import get_alert_history
 from app.services.correlation import correlate_evidence
 from app.services.discovery_history import get_discovery_events
 from app.services.dns_intelligence import get_dns_query_history
+from app.services.evidence_source_matching import match_evidence_to_trusted_source
 from app.services.evidence_source_verification import (
     assess_evidence_source,
     assess_evidence_source_verification,
@@ -42,6 +43,9 @@ def _attach_collection_provenance(
             "source_authenticity": "not_verified",
             "record_integrity": "not_checked",
             "source_verification": assess_evidence_source(source),
+            "source_registry_match": match_evidence_to_trusted_source(
+                source, item.get("source_id")
+            ),
             "timestamp_interpretation": (
                 "source_observation_time" if item.get("timestamp")
                 else "observation_time_not_available"

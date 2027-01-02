@@ -654,3 +654,22 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Matching IPs are investigation leads only. NAT, proxies, CDNs, shared hosting, address reuse, overlapping observations, and incomplete logs can produce ambiguous results.
 - No packet payloads are inspected, no active probes are launched, no account or network setting is changed, and no root cause or attack is confirmed.
 - Saved DNS/discovery/exposure/alert history may include real local network identifiers; keep the local database private. Tests and examples use synthetic reserved IP addresses.
+
+
+
+
+## Unified cross-layer investigation case management
+
+- Added `app/services/cross_layer_cases.py` to persist point-in-time snapshots from the unified DNS, authorised discovery, service exposure, health-alert, and supplied security-event correlation workflow.
+- Added APIs to create and list cases, retrieve a saved report, change workflow status, and read/append analyst activity:
+  - `POST /api/v1/network/security/cross-layer-cases`
+  - `GET /api/v1/network/security/cross-layer-cases`
+  - `GET /api/v1/network/security/cross-layer-cases/{case_id}/report`
+  - `PATCH /api/v1/network/security/cross-layer-cases/{case_id}`
+  - `GET /api/v1/network/security/cross-layer-cases/{case_id}/activity`
+  - `POST /api/v1/network/security/cross-layer-cases/{case_id}/activity`
+- Cases use explicit `open`, `acknowledged`, and `resolved` workflow states. Status is an analyst decision; it does not independently verify remediation.
+- The original evidence snapshot is preserved in the local SQLite database. Case activity records are append-only under ordinary SQLite operations; this is not tamper-proof against database administrators or direct file/schema changes.
+- Case listing omits the detailed snapshot. Reports return the original evidence and warn that saved identifiers may be sensitive local network data; keep the database private.
+- Creation requires available cross-layer evidence. Supplied security events are analysed for the snapshot and are not separately persisted by the event-analysis service.
+- Added synthetic tests for snapshot persistence, reporting, status changes, append-only activity, missing evidence, and API validation. No live probes, packet capture, automatic blocking, or infrastructure changes are performed.

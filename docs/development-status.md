@@ -582,3 +582,19 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added `GET /api/v1/network/dns/investigation` with bounded history and time-window parameters.
 - The endpoint is guidance-only: it does not execute DNS queries, change resolver settings, or modify infrastructure. All recommendations require an authorised operator and do not confirm root cause or attack.
 - Added synthetic tests for resolver-specific recommendations, empty-history guidance, parameter validation, and API response behaviour.
+
+
+## DNS investigation case management
+
+- Added `app/services/dns_investigation_cases.py` to save a point-in-time snapshot of combined DNS evidence and its generated investigation recommendations.
+- DNS cases have explicit `open`, `acknowledged`, and `resolved` statuses.
+- Added an append-only activity timeline for case creation, status changes, and analyst notes. SQLite triggers reject ordinary UPDATE and DELETE operations on activity records; this is not protection against an administrator modifying the database file or schema.
+- Added API routes:
+  - `POST /api/v1/network/dns/cases` captures the current imported DNS evidence and recommendations.
+  - `GET /api/v1/network/dns/cases` lists saved snapshots.
+  - `PATCH /api/v1/network/dns/cases/{case_id}` changes status after an explicit analyst decision.
+  - `GET /api/v1/network/dns/cases/{case_id}/activity` reads the timeline.
+  - `POST /api/v1/network/dns/cases/{case_id}/activity` appends an analyst note.
+- Case creation requires imported DNS observations and stores the evidence/recommendation snapshots rather than silently refreshing them later.
+- Cases do not confirm root cause or malicious activity and do not execute DNS checks or modify infrastructure.
+- Added synthetic tests for snapshot persistence, status changes, append-only activity, missing evidence, validation, and API behaviour.

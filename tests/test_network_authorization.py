@@ -103,3 +103,21 @@ def test_network_routes_require_sessions_and_threat_import_is_admin_only(
     assert admin_import.json()["imported_count"] == 1
 
     app.dependency_overrides[analyst_dependency] = lambda: "admin"
+
+
+def test_network_routes_reject_static_anchor_tokens(monkeypatch, tmp_path):
+    monkeypatch.setenv("NEXUS_DATABASE_PATH", str(tmp_path / "static-token.db"))
+    static_token = "synthetic-admin-static-token-" + "x" * 20
+    monkeypatch.setenv("NEXUS_ANCHOR_ADMIN_TOKEN", static_token)
+    monkeypatch.setenv("NEXUS_ANCHOR_ANALYST_TOKEN", "synthetic-analyst-static-token-" + "y" * 20)
+
+    analyst_dependency = network.router.dependencies[0].dependency
+    app.dependency_overrides.pop(analyst_dependency, None)
+
+    response = client.get(
+        "/api/v1/network/interfaces",
+        headers={"Authorization": f"Bearer {static_token}"},
+    )
+    assert response.status_code == 401
+
+    app.dependency_overrides[analyst_dependency] = lambda: "admin"

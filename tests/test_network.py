@@ -394,3 +394,30 @@ def test_dns_failure_diagnosis_endpoint(monkeypatch):
 def test_dns_failure_diagnosis_rejects_invalid_window():
     response = client.get("/api/v1/network/dns/diagnosis?window_seconds=30")
     assert response.status_code == 422
+
+
+def test_dns_query_behaviour_profile_endpoint(monkeypatch):
+    expected = {
+        "events_analysed": 12,
+        "unique_domains": 3,
+        "unique_resolvers": 2,
+        "query_types": [],
+        "response_codes": [],
+        "top_domains": [],
+        "resolver_activity": [],
+        "source_activity": [],
+        "nxdomain_domains": [],
+    }
+    monkeypatch.setattr(
+        network,
+        "profile_dns_query_behaviour",
+        lambda limit, window_seconds: expected,
+    )
+    response = client.get("/api/v1/network/dns/profile?limit=100&window_seconds=600")
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_dns_query_behaviour_profile_rejects_invalid_window():
+    response = client.get("/api/v1/network/dns/profile?window_seconds=30")
+    assert response.status_code == 422

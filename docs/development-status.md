@@ -456,3 +456,12 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Review labels never suppress, delete, or automatically change anomaly severity. New observations remain visible for fresh review.
 - Added synthetic tests for append-only history, separate signal keys, invalid input, and bounded retrieval.
 - No external service is contacted and no network configuration or response action is performed.
+
+
+## Review-aware anomaly intelligence
+
+- Added `app/services/signal_review_intelligence.py` to join grouped current anomaly signals with the latest analyst disposition for the exact entity, category, and source.
+- Added `GET /api/v1/network/anomalies/quality/review-intelligence`.
+- The response retains every current signal, includes the latest review context when an exact match exists, and reports reviewed/unreviewed counts.
+- Analyst review does not alter severity, suppress a finding, or assert that a new observation shares the cause of a previous one.
+- Added synthetic tests for latest-review selection, exact-source matching, visibility preservation, and empty history.

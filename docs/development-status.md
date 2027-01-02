@@ -609,3 +609,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Review records are append-only under ordinary SQLite operations. A resolved case must be explicitly reopened before adding further recommendation reviews.
 - These outcomes are analyst-supplied records, not independently verified measurements. NEXUS does not execute the recommended checks, assert root cause, or make infrastructure changes.
 - Added synthetic tests for resolution gating, recommendation matching, review history, append-only protections, and API validation.
+
+
+## DNS investigation case reporting
+
+- Added `build_dns_investigation_case_report` to assemble a consolidated report from a saved DNS case.
+- The report includes the original evidence snapshot, original recommendations, latest review per recommendation, review history, outcome counts, activity timeline, case status, and generation timestamp.
+- Added `GET /api/v1/network/dns/cases/{case_id}/report`.
+- Recommendation verification is derived from the latest analyst-recorded outcome. Only `issue_resolved` and `no_issue_found` count as completed; other outcomes remain pending or inconclusive.
+- The report explicitly states that evidence snapshots are historical, analyst outcomes are not independently verified, and a resolved workflow status is not proof of remediation or root cause.
+- Added synthetic service and API tests for report contents and missing-case handling.

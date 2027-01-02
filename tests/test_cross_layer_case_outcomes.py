@@ -4,7 +4,6 @@ import json
 
 import pytest
 
-from app.services.cross_layer_case_trends import analyse_cross_layer_case_trends
 from app.services.cross_layer_case_outcomes import analyse_cross_layer_recommendation_outcomes
 from app.services.cross_layer_cases import create_cross_layer_case
 from app.services.cross_layer_recommendation_reviews import (

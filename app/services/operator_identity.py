@@ -289,3 +289,12 @@ def revoke_operator_session(token: str, db_path: str | Path | None = None) -> bo
             (time.time(), token_hash),
         )
     return cursor.rowcount == 1
+
+
+def has_operator_accounts(db_path: str | Path | None = None) -> bool:
+    """Return whether individual-account authentication has been bootstrapped."""
+    initialize_operator_identity_store(db_path)
+    with _connect(db_path) as connection:
+        return connection.execute(
+            "SELECT 1 FROM nexus_operators LIMIT 1"
+        ).fetchone() is not None

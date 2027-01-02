@@ -180,12 +180,23 @@ def update_operator_access(
         raise ValueError("Role must be admin or analyst.")
     initialize_operator_identity_store(db_path)
     with _connect(db_path) as connection:
+        existing = connection.execute(
+            "SELECT role, active FROM nexus_operators WHERE id = ?", (operator_id,)
+        ).fetchone()
+        if existing is None:
+            raise LookupError("Operator was not found.")
+        if existing["role"] == "admin" and existing["active"] and (
+            role != "admin" or not active
+        ):
+            active_admins = connection.execute(
+                "SELECT COUNT(*) FROM nexus_operators WHERE role = 'admin' AND active = 1"
+            ).fetchone()[0]
+            if active_admins <= 1:
+                raise ValueError("The last active administrator cannot be demoted or disabled.")
         cursor = connection.execute(
             "UPDATE nexus_operators SET role = ?, active = ? WHERE id = ?",
             (role, int(active), operator_id),
         )
-        if cursor.rowcount != 1:
-            raise LookupError("Operator was not found.")
         if not active:
             connection.execute(
                 """UPDATE nexus_operator_sessions SET revoked_at = ?

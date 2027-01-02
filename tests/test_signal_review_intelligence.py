@@ -1,7 +1,7 @@
 """Tests for review-aware anomaly signal context."""
 
-from app.services.signal_reviews import record_signal_review
 from app.services.signal_review_intelligence import build_review_aware_signal_report
+from app.services.signal_reviews import record_signal_review
 
 
 def test_attaches_latest_exact_review_without_hiding_signal(tmp_path):

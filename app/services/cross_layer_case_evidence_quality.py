@@ -1,5 +1,7 @@
 """Evidence coverage and source-agreement indicators for saved cross-layer cases."""
 
+# ruff: noqa: I001
+
 import json
 import os
 import sqlite3
@@ -145,7 +147,8 @@ def assess_cross_layer_evidence_quality(
         "limitations": [
             "Source availability does not establish observation completeness or accuracy.",
             "Different sources may share upstream data or reflect the same underlying event.",
-            "IP-based correlation can be ambiguous because of NAT, proxies, CDNs, and address reuse.",
+            "IP-based correlation can be ambiguous because of NAT, proxies, CDNs, "
+            "and address reuse.",
             "Evidence volume is not evidence reliability.",
             "The response omits entity identifiers, case titles, notes, and evidence payloads.",
             "Only saved snapshots are analysed; no live checks or infrastructure changes occur.",

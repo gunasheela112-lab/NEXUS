@@ -175,9 +175,9 @@ def verify_cross_layer_case_provenance(
         manifest = None
         if manifest_table is not None:
             manifest = connection.execute(
-            """SELECT snapshot_sha256, hash_algorithm, manifest_version,
-            evidence_count, source_categories_json, captured_at
-            FROM cross_layer_case_provenance WHERE case_id = ?""",
+                """SELECT snapshot_sha256, hash_algorithm, manifest_version,
+                evidence_count, source_categories_json, captured_at
+                FROM cross_layer_case_provenance WHERE case_id = ?""",
                 (case_id,),
             ).fetchone()
     if manifest is None:

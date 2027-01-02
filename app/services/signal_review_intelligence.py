@@ -56,6 +56,9 @@ def build_review_aware_signal_report(
         "limitations": [
             "Analyst dispositions are user-supplied and are not independently verified.",
             "A prior review does not establish that a later observation has the same cause.",
-            "Exact-string matching may not associate a signal after its identifiers or labels change.",
+            (
+                "Exact-string matching may not associate a signal after its identifiers "
+                "or labels change."
+            ),
         ],
     }

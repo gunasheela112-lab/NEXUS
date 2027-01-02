@@ -9,10 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.services.cross_layer_cases import (
-    _database_path,
-    verify_cross_layer_case_provenance,
-)
+from app.services.cross_layer_cases import verify_cross_layer_case_provenance
 
 
 def build_external_anchor_package(

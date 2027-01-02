@@ -230,3 +230,44 @@ out-of-band verification procedure. Private signing keys are never accepted.
 This is a minimal bearer-token role boundary, not a full identity provider.
 It does not provide per-user identities, SSO, fine-grained audit attribution,
 or rate limiting. Those controls should be added before production exposure.
+
+
+## Individual operator identity foundation
+
+NEXUS now provides an initial local operator-account system under
+`/api/v1/identity`:
+
+- `POST /bootstrap` creates the first administrator exactly once, using
+  `NEXUS_IDENTITY_BOOTSTRAP_TOKEN`. Remove that bootstrap secret after setup.
+- `POST /login` verifies an account password and issues an opaque bearer
+  session token with an eight-hour lifetime.
+- `POST /logout` revokes the presented session.
+- `GET /operators` lists account metadata (admin only).
+- `POST /operators` creates an admin or analyst account (admin only).
+- `PATCH /operators/{operator_id}` changes role or active status (admin only).
+
+Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, never plaintext.
+Session tokens are generated randomly; only SHA-256 token digests are stored.
+Disabled accounts have their existing sessions revoked, and role changes take
+effect on the next authenticated request. The final active administrator
+cannot be demoted or disabled.
+
+Individual operator sessions are accepted by the existing role-protected
+external-anchor endpoints. The previous shared bearer-token mechanism remains
+available temporarily for backward compatibility; deployments should migrate
+to individual accounts and then retire shared tokens.
+
+### Deployment precautions
+
+Set a high-entropy, one-time `NEXUS_IDENTITY_BOOTSTRAP_TOKEN` in the deployment
+secret manager before creating the first administrator. Use HTTPS for all
+authentication requests. Remove the bootstrap token after successful setup.
+Do not place passwords, bootstrap tokens, or session tokens in source control,
+screenshots, URLs, or logs.
+
+This is an initial single-instance SQLite identity foundation, not a complete
+enterprise identity provider. It does not yet include SSO/MFA, password reset
+or change workflows, login rate limiting/lockout, per-user audit attribution,
+or multi-factor recovery. Protect the database and backups, restrict network
+access, configure rate limiting at the deployment edge, and review account
+access regularly before production use.

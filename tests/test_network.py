@@ -629,3 +629,30 @@ def test_dns_case_intelligence_priorities_rejects_invalid_limit():
         "/api/v1/network/dns/cases/intelligence/priorities?limit=101"
     )
     assert response.status_code == 422
+
+
+
+def test_cross_layer_investigation_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "correlation_count": 1,
+        "correlations": [{"entity": "198.51.100.20"}],
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(
+        network, "build_cross_layer_investigation", lambda events: expected
+    )
+    response = client.post(
+        "/api/v1/network/security/cross-layer-investigation",
+        json={"events": []},
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_investigation_rejects_oversized_event_batch():
+    response = client.post(
+        "/api/v1/network/security/cross-layer-investigation",
+        json={"events": [{}] * 501},
+    )
+    assert response.status_code == 422

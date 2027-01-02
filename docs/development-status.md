@@ -598,3 +598,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Case creation requires imported DNS observations and stores the evidence/recommendation snapshots rather than silently refreshing them later.
 - Cases do not confirm root cause or malicious activity and do not execute DNS checks or modify infrastructure.
 - Added synthetic tests for snapshot persistence, status changes, append-only activity, missing evidence, validation, and API behaviour.
+
+
+## DNS investigation resolution verification
+
+- Added append-only recommendation review records to DNS cases, including the recommendation ID, analyst-recorded outcome, notes, timestamp, and optional after-check evidence.
+- Supported outcomes are `issue_resolved`, `no_issue_found`, `issue_still_present`, `inconclusive`, and `not_performed`.
+- Added `POST /api/v1/network/dns/cases/{case_id}/recommendation-reviews` to record a manual check result and `GET /api/v1/network/dns/cases/{case_id}/recommendation-reviews` to retrieve review history.
+- A DNS case can be marked `resolved` only when every recommendation in its saved snapshot has a latest review of `issue_resolved` or `no_issue_found`. Unperformed, inconclusive, or still-present results prevent resolution.
+- Review records are append-only under ordinary SQLite operations. A resolved case must be explicitly reopened before adding further recommendation reviews.
+- These outcomes are analyst-supplied records, not independently verified measurements. NEXUS does not execute the recommended checks, assert root cause, or make infrastructure changes.
+- Added synthetic tests for resolution gating, recommendation matching, review history, append-only protections, and API validation.

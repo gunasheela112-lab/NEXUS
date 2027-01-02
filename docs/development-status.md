@@ -630,3 +630,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The trend response intentionally omits resolver IP addresses and queried domain names. It reports pattern labels and local case IDs for traceability.
 - Recurrence does not establish a shared root cause, compromise, or attack. Cases may overlap or use the same imported DNS observations.
 - Added synthetic tests for recurring labels, identifier omission, review outcome aggregation, insufficient case history, parameter validation, and API behaviour.
+
+
+
+## DNS investigation case prioritisation
+
+- Added `app/services/dns_case_prioritisation.py` to rank saved DNS cases using explainable factors: saved evidence breadth, unresolved recommendations, analyst outcomes still marked issue-present, recurring labels, and workflow status.
+- Added `GET /api/v1/network/dns/cases/intelligence/priorities` with a bounded case limit of 1–100.
+- Each result includes a deterministic score, priority band, factor points, and plain-language reasons. Scores are workflow triage aids, not calibrated risk or attack probabilities.
+- The response omits resolver addresses, queried domains, case titles, and analyst notes. It uses saved snapshots and review records only.
+- Analyst outcomes are not independently verified; recurring labels may reflect overlapping observations. No root cause or attack is confirmed, no live DNS probes run, and no infrastructure is changed.
+- Added synthetic tests for ranking, explanations, identifier omission, empty history, and input bounds.

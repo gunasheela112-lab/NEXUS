@@ -25,7 +25,8 @@ def build_external_anchor_package(
             "local_status": verification.get("status", "provenance_unavailable"),
             "external_anchor_created": False,
             "limitations": [
-                "No external anchor package is issued unless the local snapshot matches its manifest.",
+                "No external anchor package is issued unless the local snapshot "
+                "matches its manifest.",
                 "This function does not contact or write to an external service.",
             ],
         }
@@ -34,7 +35,7 @@ def build_external_anchor_package(
     captured_at = verification["captured_at"]
     manifest_version = verification["manifest_version"]
     anchor_reference = hashlib.sha256(
-        f"nexus-anchor-v1:{digest}:{captured_at}:{manifest_version}".encode("utf-8")
+        f"nexus-anchor-v1:{digest}:{captured_at}:{manifest_version}".encode()
     ).hexdigest()
     payload = {
         "format": "nexus-external-anchor-v1",
@@ -58,16 +59,21 @@ def build_external_anchor_package(
             "includes_evidence_payload": False,
         },
         "instructions": [
-            "Store this exact payload in a separately administered immutable or append-only system.",
-            "Retain the external system's own timestamp and immutable object/version reference.",
+            "Store this exact payload in a separately administered immutable "
+            "or append-only system.",
+            "Retain the external system's own timestamp and immutable "
+            "object/version reference.",
             "Keep the exported payload and external storage receipt for later comparison.",
-            "Do not upload the original snapshot, case notes, IP addresses, or evidence payload for anchoring.",
+            "Do not upload the original snapshot, case notes, IP addresses, "
+            "or evidence payload for anchoring.",
         ],
         "limitations": [
             "Package generation is not proof of external storage or timestamping.",
             "The external store must be administered separately from the NEXUS database.",
-            "SHA-256 proves digest equality only; it does not prove observation accuracy or source authenticity.",
-            "A party able to replace both the local data and the external anchor can defeat this control.",
+            "SHA-256 proves digest equality only; it does not prove observation "
+            "accuracy or source authenticity.",
+            "A party able to replace both the local data and the external anchor "
+            "can defeat this control.",
         ],
     }
 
@@ -99,8 +105,10 @@ def verify_external_anchor_payload(
         "anchor_match": matches,
         "anchor_reference": expected_payload["anchor_reference"],
         "limitations": [
-            "This compares retrieved payload content; it does not authenticate the external provider.",
-            "Obtain the payload from the independently administered store, not from the local database.",
+            "This compares retrieved payload content; it does not authenticate "
+            "the external provider.",
+            "Obtain the payload from the independently administered store, "
+            "not from the local database.",
         ],
     }
 
@@ -212,9 +220,11 @@ def verify_external_anchor_receipt(
         "retention_until": retention_until,
         "payload_sha256_matches": True,
         "limitations": [
-            "Receipt fields are operator/provider-supplied and are not cryptographically authenticated.",
+            "Receipt fields are operator/provider-supplied and are not "
+            "cryptographically authenticated.",
             "A matching digest proves payload equality only, not that the provider stored it.",
-            "Provider identity, timestamp accuracy, object immutability, and retention must be verified independently.",
+            "Provider identity, timestamp accuracy, object immutability, and "
+            "retention must be verified independently.",
             "No external provider API or network request is used.",
         ],
     }

@@ -641,3 +641,16 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The response omits resolver addresses, queried domains, case titles, and analyst notes. It uses saved snapshots and review records only.
 - Analyst outcomes are not independently verified; recurring labels may reflect overlapping observations. No root cause or attack is confirmed, no live DNS probes run, and no infrastructure is changed.
 - Added synthetic tests for ranking, explanations, identifier omission, empty history, and input bounds.
+
+
+
+
+## Unified cross-layer cybersecurity investigation
+
+- Added `app/services/cross_layer_investigation.py` to join exact IP observations across imported DNS answer metadata, authorised LAN discovery changes, newly responding service ports, active health alerts, and structured security-event patterns supplied with the request.
+- Added `POST /api/v1/network/security/cross-layer-investigation`. Security event input is optional and bounded to 500 records; supplied events are analysed in memory and are not persisted.
+- Correlations require at least two distinct evidence sources to reference the same canonical IP. Each result retains source labels, evidence signals, and severity for analyst review.
+- The response reports source coverage and data availability so missing evidence is not mistaken for a clean result.
+- Matching IPs are investigation leads only. NAT, proxies, CDNs, shared hosting, address reuse, overlapping observations, and incomplete logs can produce ambiguous results.
+- No packet payloads are inspected, no active probes are launched, no account or network setting is changed, and no root cause or attack is confirmed.
+- Saved DNS/discovery/exposure/alert history may include real local network identifiers; keep the local database private. Tests and examples use synthetic reserved IP addresses.

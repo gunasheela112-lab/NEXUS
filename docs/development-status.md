@@ -740,3 +740,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Outcomes are analyst-entered and not independently verified. Labels such as `issue_resolved` and `no_issue_found` are not proof of remediation; counts are not success rates or model-accuracy measurements.
 - Analysis uses saved snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
 - Added synthetic tests for pending/reviewed counts, latest outcome precedence, repeated attempts, category aggregation, identifier omission, empty history, and API bounds.
+
+
+## Cross-layer intelligence dashboard summary API
+
+- Added `app/services/cross_layer_dashboard.py` to combine saved-case priorities, recurring source/signal patterns, and analyst recommendation outcomes into one bounded summary.
+- Added `GET /api/v1/network/security/cross-layer-cases/intelligence/dashboard` with a case limit of 1–100.
+- The response includes workflow-status and priority-band counts, the ten highest-priority case summaries, up to five recurring patterns/signals, and recommendation review totals/category summaries.
+- Case titles, analyst notes, entity identifiers, and evidence payloads are excluded from the dashboard response. Case IDs are retained for authorised local traceability.
+- Priority scores remain deterministic triage heuristics; recurrence is not proof of a common cause; analyst-entered outcomes are not independently verified.
+- The summary reads saved case snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
+- Added synthetic tests for aggregation, empty history, sensitive-detail omission, limit validation, and API behaviour.

@@ -1,6 +1,7 @@
 """Tests for individual NEXUS operator accounts and revocable sessions."""
 
 import sqlite3
+import time
 
 import pytest
 
@@ -120,3 +121,55 @@ def test_last_active_admin_cannot_be_demoted_or_disabled(tmp_path):
         update_operator_access(admin["operator_id"], "analyst", True, db)
     with pytest.raises(ValueError, match="last active administrator"):
         update_operator_access(admin["operator_id"], "admin", False, db)
+
+
+
+def test_login_prunes_only_sessions_older_than_retention_window(tmp_path):
+    db = tmp_path / "session-retention.db"
+    account = create_operator_account(
+        "retentionadmin", "synthetic-password-long", "admin", db
+    )
+    now = time.time()
+    old = now - (31 * 24 * 60 * 60)
+    recent = now - (2 * 24 * 60 * 60)
+
+    with sqlite3.connect(db) as connection:
+        connection.execute(
+            """INSERT INTO nexus_operator_sessions
+               (operator_id, token_hash, created_at, expires_at, revoked_at)
+               VALUES (?, ?, ?, ?, ?)""",
+            (account["operator_id"], "old-revoked-hash", old, now + 1000, old),
+        )
+        connection.execute(
+            """INSERT INTO nexus_operator_sessions
+               (operator_id, token_hash, created_at, expires_at, revoked_at)
+               VALUES (?, ?, ?, ?, NULL)""",
+            (account["operator_id"], "old-expired-hash", old, old),
+        )
+        connection.execute(
+            """INSERT INTO nexus_operator_sessions
+               (operator_id, token_hash, created_at, expires_at, revoked_at)
+               VALUES (?, ?, ?, ?, NULL)""",
+            (account["operator_id"], "recent-expired-hash", recent, recent),
+        )
+        connection.execute(
+            """INSERT INTO nexus_operator_sessions
+               (operator_id, token_hash, created_at, expires_at, revoked_at)
+               VALUES (?, ?, ?, ?, ?)""",
+            (account["operator_id"], "recent-revoked-hash", recent, now + 1000, recent),
+        )
+
+    login_operator("retentionadmin", "synthetic-password-long", db)
+
+    with sqlite3.connect(db) as connection:
+        remaining = {
+            row[0]
+            for row in connection.execute(
+                "SELECT token_hash FROM nexus_operator_sessions"
+            ).fetchall()
+        }
+
+    assert "old-revoked-hash" not in remaining
+    assert "old-expired-hash" not in remaining
+    assert "recent-expired-hash" in remaining
+    assert "recent-revoked-hash" in remaining

@@ -13,6 +13,7 @@ from typing import Any
 
 _PASSWORD_ITERATIONS = 310_000
 _SESSION_LIFETIME_SECONDS = 8 * 60 * 60
+_SESSION_RETENTION_SECONDS = 30 * 24 * 60 * 60
 _USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{3,64}$")
 
 
@@ -52,6 +53,10 @@ def initialize_operator_identity_store(db_path: str | Path | None = None) -> Non
             );
             CREATE INDEX IF NOT EXISTS idx_nexus_operator_sessions_token
                 ON nexus_operator_sessions(token_hash);
+            CREATE INDEX IF NOT EXISTS idx_nexus_operator_sessions_expiry
+                ON nexus_operator_sessions(expires_at);
+            CREATE INDEX IF NOT EXISTS idx_nexus_operator_sessions_revoked
+                ON nexus_operator_sessions(revoked_at);
             """
         )
 
@@ -231,6 +236,17 @@ def login_operator(
             raise PermissionError("Invalid username or password.")
         token = secrets.token_urlsafe(32)
         now = time.time()
+        retention_cutoff = now - _SESSION_RETENTION_SECONDS
+        connection.execute(
+            """DELETE FROM nexus_operator_sessions
+               WHERE revoked_at IS NOT NULL AND revoked_at < ?""",
+            (retention_cutoff,),
+        )
+        connection.execute(
+            """DELETE FROM nexus_operator_sessions
+               WHERE revoked_at IS NULL AND expires_at < ?""",
+            (retention_cutoff,),
+        )
         expires = now + _SESSION_LIFETIME_SECONDS
         connection.execute(
             """INSERT INTO nexus_operator_sessions

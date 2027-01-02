@@ -226,3 +226,41 @@ def test_network_topology_endpoint_returns_latest_scan_graph(monkeypatch) -> Non
 
     assert response.status_code == 200
     assert response.json() == expected
+
+
+def test_signal_review_summary_endpoint(monkeypatch) -> None:
+    expected = {
+        "review_count": 2,
+        "unique_signal_count": 1,
+        "disposition_counts": {"expected_activity": 1, "needs_investigation": 1},
+        "category_summary": [
+            {
+                "category": "new_host",
+                "review_count": 2,
+                "dispositions": {"expected_activity": 1, "needs_investigation": 1},
+            }
+        ],
+        "most_recent_review": "2027-01-02T10:00:00+00:00",
+        "method": "Descriptive test summary.",
+        "limitations": ["Synthetic test data only."],
+    }
+    received_limits = []
+    monkeypatch.setattr(
+        network,
+        "build_signal_review_summary",
+        lambda limit: received_limits.append(limit) or expected,
+    )
+
+    response = client.get("/api/v1/network/anomalies/quality/review-summary?limit=25")
+
+    assert response.status_code == 200
+    assert response.json() == expected
+    assert received_limits == [25]
+
+
+def test_signal_review_summary_endpoint_rejects_out_of_range_limit() -> None:
+    for limit in (0, 501):
+        response = client.get(
+            f"/api/v1/network/anomalies/quality/review-summary?limit={limit}"
+        )
+        assert response.status_code == 422

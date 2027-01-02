@@ -108,12 +108,29 @@ def test_admin_creates_analyst_and_analyst_cannot_manage_accounts(monkeypatch, t
     )
     assert denied.status_code == 403
 
-    verify = client.post(
-        "/api/v1/security/external-anchors/cases/1/verify",
-        json={"receipt": {}},
-        headers={"Authorization": f"Bearer {analyst_token}"},
-    )
-    assert verify.status_code == 404
+    from app.api import external_anchor
+
+    original = external_anchor.verify_external_anchor_end_to_end
+    external_anchor.verify_external_anchor_end_to_end = lambda case_id, receipt: {
+        "available": True,
+        "status": "receipt_consistent_signature_unverified",
+        "local_integrity_verified": True,
+        "receipt_consistent": True,
+        "signature_verified": False,
+        "receipt_authenticated": False,
+        "external_anchor_verified": False,
+        "limitations": [],
+    }
+    try:
+        verify = client.post(
+            "/api/v1/security/external-anchors/cases/1/verify",
+            json={"receipt": {}},
+            headers={"Authorization": f"Bearer {analyst_token}"},
+        )
+    finally:
+        external_anchor.verify_external_anchor_end_to_end = original
+    assert verify.status_code == 200
+    assert verify.json()["external_anchor_verified"] is False
 
 
 def test_login_rejects_invalid_credentials(monkeypatch, tmp_path):

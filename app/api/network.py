@@ -11,6 +11,7 @@ from app.services.baselines import analyse_network_baselines
 from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.cross_layer_investigation import build_cross_layer_investigation
+from app.services.cross_layer_recommendations import build_cross_layer_recommendations
 from app.services.cross_layer_cases import (
     create_cross_layer_case,
     get_cross_layer_case_activity,
@@ -984,6 +985,31 @@ def add_saved_cross_layer_case_activity(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+
+
+@router.post("/security/cross-layer-investigation/recommendations")
+def get_cross_layer_investigation_recommendations(
+    request: CrossLayerInvestigationRequest,
+) -> dict[str, object]:
+    """Generate manual verification guidance from a fresh cross-layer assessment."""
+    try:
+        investigation = build_cross_layer_investigation(request.events)
+        return build_cross_layer_recommendations(investigation)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/cross-layer-cases/{case_id}/recommendations")
+def get_saved_cross_layer_case_recommendations(case_id: int) -> dict[str, object]:
+    """Generate guidance from the original evidence snapshot saved in a case."""
+    try:
+        report = get_cross_layer_case_report(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return build_cross_layer_recommendations(report["snapshot"])
 
 
 @router.post("/security/cross-layer-investigation")

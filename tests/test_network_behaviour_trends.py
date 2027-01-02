@@ -31,9 +31,9 @@ def test_classifies_degrading_latency_trend(tmp_path):
 def test_classifies_improving_availability_trend(tmp_path):
     database = tmp_path / "nexus.db"
     for _ in range(5):
-        record(database, reachable=True)
-    for _ in range(5):
         record(database, reachable=False, latency=None)
+    for _ in range(5):
+        record(database, reachable=True)
 
     result = analyse_network_behaviour_trends(database)
     assert result["trends"][0]["classification"] == "improving"

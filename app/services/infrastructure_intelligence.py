@@ -27,14 +27,20 @@ def build_infrastructure_intelligence(
             "signal": "gateway_not_configured_or_unavailable",
             "priority": "review",
             "evidence": ["No default IPv4 gateway was returned by local configuration discovery."],
-            "interpretation": "The host may have no active IPv4 default route, or the platform query may be unavailable.",
+            "interpretation": (
+                "The host may have no active IPv4 default route, or the platform query "
+                "may be unavailable."
+            ),
         })
     elif isinstance(gateway, dict) and gateway.get("reachable") is False:
         findings.append({
             "signal": "gateway_did_not_answer_icmp",
             "priority": "review",
             "evidence": [str(gateway.get("error") or "No successful ICMP echo response.")],
-            "interpretation": "ICMP filtering or host policy may explain the result; this does not prove gateway failure.",
+            "interpretation": (
+                "ICMP filtering or host policy may explain the result; "
+                "this does not prove gateway failure."
+            ),
         })
 
     dns_results = health.get("dns_servers", [])
@@ -43,16 +49,25 @@ def build_infrastructure_intelligence(
             "signal": "no_configured_dns_servers_observed",
             "priority": "review",
             "evidence": ["Local configuration discovery returned no DNS server addresses."],
-            "interpretation": "DNS may be supplied by an interface-specific or encrypted resolver configuration not exposed by this query.",
+            "interpretation": (
+                "DNS may be supplied by an interface-specific or encrypted resolver "
+                "configuration not exposed by this query."
+            ),
         })
     elif not any(item.get("resolves") is True for item in dns_results):
         findings.append({
             "signal": "no_configured_dns_server_resolved_test_query",
             "priority": "review",
             "evidence": [
-                f"{len(dns_results)} configured DNS server(s) were checked; none returned a successful test answer."
+                (
+                    f"{len(dns_results)} configured DNS server(s) were checked; "
+                    "none returned a successful test answer."
+                )
             ],
-            "interpretation": "Filtering, transient failure, resolver policy, or test-domain behaviour may explain the result.",
+            "interpretation": (
+                "Filtering, transient failure, resolver policy, or test-domain "
+                "behaviour may explain the result."
+            ),
         })
 
     targets = history.get("targets", [])
@@ -65,7 +80,10 @@ def build_infrastructure_intelligence(
             "signal": "historical_target_availability_needs_review",
             "priority": "review",
             "evidence": [
-                f"{len(degraded_targets)} monitored target(s) have a latest failure or availability below 90%."
+                (
+                    f"{len(degraded_targets)} monitored target(s) have a latest failure "
+                    "or availability below 90%."
+                )
             ],
             "targets": [
                 {
@@ -75,11 +93,17 @@ def build_infrastructure_intelligence(
                 }
                 for item in degraded_targets
             ],
-            "interpretation": "Historical TCP check results indicate availability changes, not a confirmed infrastructure root cause.",
+            "interpretation": (
+                "Historical TCP check results indicate availability changes, "
+                "not a confirmed infrastructure root cause."
+            ),
         })
 
     return {
-        "available": bool(context.get("available") or health.get("available") or devices.get("available") or history.get("available")),
+        "available": any(
+            source.get("available")
+            for source in (context, health, devices, history)
+        ),
         "gateway_configuration": context,
         "gateway_and_dns_health": health,
         "device_inventory": {
@@ -99,10 +123,25 @@ def build_infrastructure_intelligence(
         "attack_confirmed": False,
         "root_cause_confirmed": False,
         "limitations": [
-            "Gateway ICMP and DNS checks are bounded read-only probes performed when this endpoint is requested.",
-            "A failed ICMP or DNS response may reflect filtering, resolver policy, or transient conditions.",
-            "Configured gateway and DNS values are local operating-system configuration, not verified trust decisions.",
-            "Device and health history may be incomplete and reflect only observations previously recorded by NEXUS.",
-            "No packet payloads are collected, observations are not sent to external services, and network settings are not changed.",
+            (
+                "Gateway ICMP and DNS checks are bounded read-only probes "
+                "performed when this endpoint is requested."
+            ),
+            (
+                "A failed ICMP or DNS response may reflect filtering, resolver "
+                "policy, or transient conditions."
+            ),
+            (
+                "Configured gateway and DNS values are local operating-system "
+                "configuration, not verified trust decisions."
+            ),
+            (
+                "Device and health history may be incomplete and reflect only "
+                "observations previously recorded by NEXUS."
+            ),
+            (
+                "No packet payloads are collected, observations are not sent to "
+                "external services, and network settings are not changed."
+            ),
         ],
     }

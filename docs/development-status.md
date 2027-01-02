@@ -25,6 +25,8 @@ The detailed sections below preserve the implementation history and describe ind
 
 ## Current API authorization boundary
 
+- The 99 current network API routes have been inventoried with proposed analyst/admin permissions in [Network API Authorization Matrix](network-api-authorization-matrix.md). This is a design artefact only; route enforcement and dashboard authentication remain outstanding.
+
 - Individual operator accounts, bearer sessions, and admin/analyst role checks are implemented for identity administration and selected evidence-anchor operations.
 - The broader `/api/v1/network/*` route group does not yet consistently enforce operator authentication. These endpoints must currently be treated as trusted-local-use only; an instance reachable by an untrusted client may expose network evidence and accept investigation-data changes.
 - Do not expose NEXUS on a public or untrusted network. The presence of operator login endpoints does not mean the entire API is authenticated.

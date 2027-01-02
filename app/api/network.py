@@ -56,6 +56,7 @@ from app.services.root_cause import analyse_root_causes
 from app.services.investigation_assistant import build_investigation_assistant
 from app.services.network_performance import measure_network_performance
 from app.services.risk import build_risk_priorities
+from app.services.signal_quality import build_signal_quality_report
 from app.services.security_assessment import assess_network_events
 from app.services.security_event_intelligence import analyse_security_events
 from app.services.security_dns_correlation import correlate_security_events_with_dns
@@ -341,6 +342,13 @@ def list_network_alerts(
 def get_network_risk_priorities() -> dict[str, object]:
     """Return explainable risk priorities from recorded local evidence."""
     return build_risk_priorities()
+
+
+@router.get("/anomalies/quality")
+def get_anomaly_signal_quality() -> dict[str, object]:
+    """Group duplicate anomaly signals while retaining all unique evidence."""
+    anomalies = build_behavioural_anomalies()
+    return build_signal_quality_report(anomalies.get("anomalies", []))
 
 
 @router.get("/anomalies")

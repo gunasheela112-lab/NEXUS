@@ -5,9 +5,13 @@ from pathlib import Path
 from typing import Any
 
 from app.services.inventory import _database_path
+from app.services.oui_registry import load_oui_registry, lookup_mac_vendor
 
 
-def build_device_intelligence(db_path: str | Path | None = None) -> dict[str, Any]:
+def build_device_intelligence(
+    db_path: str | Path | None = None,
+    oui_registry_path: str | Path | None = None,
+) -> dict[str, Any]:
     """Summarise device sightings and changes without external identifier lookups."""
     path = _database_path(db_path)
     if not path.exists():
@@ -30,6 +34,7 @@ def build_device_intelligence(db_path: str | Path | None = None) -> dict[str, An
             """
         ).fetchall()
 
+    oui_registry = load_oui_registry(oui_registry_path)
     history: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         history.setdefault(row["identity"], []).append(dict(row))
@@ -74,12 +79,15 @@ def build_device_intelligence(db_path: str | Path | None = None) -> dict[str, An
                     device_events.append(event)
                     events.append(event)
             previous = sighting
+        vendor_result = lookup_mac_vendor(mac, oui_registry)
         device = {
             "identity": identity,
             "interface": latest["interface"],
             "mac_address": mac,
             "mac_address_type": mac_type,
-            "vendor": "Not resolved: local OUI registry is not configured",
+            "vendor": vendor_result["vendor"],
+            "vendor_lookup_status": vendor_result["status"],
+            "vendor_assignment": vendor_result["assignment"],
             "first_seen": first["timestamp"],
             "last_seen": latest["timestamp"],
             "present": latest["scan_id"] == scans["id"],
@@ -94,10 +102,12 @@ def build_device_intelligence(db_path: str | Path | None = None) -> dict[str, An
         "devices": devices,
         "events": events,
         "count": len(devices),
-        "method": "Local inventory history; MAC address bit classification only.",
+        "method": "Local inventory history and offline IEEE MA-L/MA-M/MA-S registry lookup when configured.",
         "limitations": [
             "A MAC address can be randomised, changed, spoofed, or shared by virtual interfaces.",
-            "MAC address type does not identify a manufacturer or prove device identity.",
+            "Vendor lookup identifies the registered address-block assignee, not the physical device model, owner, or identity.",
+            "Locally administered and multicast MAC addresses are not assigned a vendor by this lookup.",
+            "The local registry may be incomplete or outdated; an unresolved result is not evidence of an unregistered device.",
             "Only recorded inventory scans are compared; missed scans can hide changes.",
             "No MAC addresses are sent to external lookup services.",
         ],

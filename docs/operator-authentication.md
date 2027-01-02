@@ -18,9 +18,9 @@ The bootstrap endpoint creates the first administrator only. It refuses subseque
 
 ## Sign-in abuse protection
 
-The sign-in endpoint allows up to five attempts from the same direct client address in a rolling 15-minute window. A further attempt receives HTTP 429 with a `Retry-After` header. A successful sign-in clears that source's failed-attempt window.
+The sign-in endpoint allows up to five attempts from the same direct client address in a rolling 15-minute window. A further attempt receives HTTP 429 with a `Retry-After` header. A successful sign-in clears that source's attempt window.
 
-The limiter is process-local and keeps source addresses in memory only; it does not write them to the NEXUS database or application logs. It is a basic local-use safeguard, not a distributed rate limiter. When running multiple workers or behind a reverse proxy, deploy an appropriately shared rate limiter and configure trusted proxy handling before relying on source-based limits. Forwarded client-address headers are deliberately ignored.
+The limiter is process-local and keeps source addresses in memory only; it does not write them to the NEXUS database or application logs. Attempt reservation is atomic within a process. It is a basic local-use safeguard, not a distributed rate limiter. When running multiple workers or behind a reverse proxy, deploy an appropriately shared rate limiter and configure trusted proxy handling before relying on source-based limits. Forwarded client-address headers are deliberately ignored.
 
 ## Dashboard sign-in
 

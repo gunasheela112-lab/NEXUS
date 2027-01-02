@@ -5,7 +5,7 @@
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -47,8 +47,8 @@ def _detect_explicit_observation_conflicts(
                 try:
                     observed_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
                     if observed_at.tzinfo is None:
-                        observed_at = observed_at.replace(tzinfo=timezone.utc)
-                    observed_at = observed_at.astimezone(__import__("datetime").timezone.utc)
+                        observed_at = observed_at.replace(tzinfo=UTC)
+                    observed_at = observed_at.astimezone(UTC)
                 except ValueError:
                     continue
                 grouped.setdefault(key.strip(), []).append({

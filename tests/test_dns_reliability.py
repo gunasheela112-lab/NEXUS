@@ -1,7 +1,7 @@
 """Tests for DNS resolver reliability trends."""
 
-from app.services.dns_reliability import analyse_dns_resolver_reliability
 from app.services.dns_intelligence import record_dns_query_events
+from app.services.dns_reliability import analyse_dns_resolver_reliability
 
 
 def _event(second, code, resolver="192.0.2.53"):

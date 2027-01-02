@@ -16,6 +16,7 @@ from app.services.cross_layer_case_reports import build_cross_layer_case_report
 from app.services.cross_layer_case_prioritisation import prioritise_cross_layer_cases
 from app.services.cross_layer_case_trends import analyse_cross_layer_case_trends
 from app.services.cross_layer_case_outcomes import analyse_cross_layer_recommendation_outcomes
+from app.services.cross_layer_dashboard import build_cross_layer_dashboard_summary
 from app.services.cross_layer_recommendation_reviews import (
     get_cross_layer_recommendation_reviews,
     record_cross_layer_recommendation_review,
@@ -1007,6 +1008,18 @@ def add_saved_cross_layer_case_activity(
 
 
 
+
+
+
+@router.get("/security/cross-layer-cases/intelligence/dashboard")
+def get_cross_layer_dashboard_summary(
+    limit: int = Query(default=100, ge=1, le=100),
+) -> dict[str, object]:
+    """Return a privacy-conscious overview of cross-layer case intelligence."""
+    try:
+        return build_cross_layer_dashboard_summary(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 @router.get("/security/cross-layer-cases/intelligence/priorities")
 def get_cross_layer_case_priorities(

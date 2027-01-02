@@ -56,6 +56,7 @@ from app.services.security_event_intelligence import analyse_security_events
 from app.services.security_dns_correlation import correlate_security_events_with_dns
 from app.services.service_profiles import get_latest_device_roles, get_latest_service_profiles
 from app.services.topology import get_latest_network_topology
+from app.services.topology_intelligence import build_topology_intelligence
 from app.services.traffic import compare_network_snapshots
 from app.services.traffic_intelligence import analyse_traffic_intelligence
 from app.services.traffic_behaviour import analyse_traffic_behaviour
@@ -530,6 +531,12 @@ def get_network_security_assessment() -> dict[str, object]:
         "subnet": discovery_events["subnet"],
         "assessment": assess_network_events(discovery_events["events"]),
     }
+
+@router.get("/topology/intelligence")
+def get_topology_intelligence() -> dict[str, object]:
+    """Return current and historical logical topology evidence."""
+    return build_topology_intelligence()
+
 
 @router.get("/topology")
 def get_network_topology() -> dict[str, object]:

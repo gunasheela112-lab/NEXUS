@@ -515,3 +515,46 @@ def test_dns_case_creation_rejects_invalid_bounds():
         json={"title": "DNS review", "window_seconds": 30},
     )
     assert response.status_code == 422
+
+
+def test_dns_recommendation_review_endpoints(monkeypatch):
+    review = {
+        "id": 1,
+        "case_id": 7,
+        "recommendation_id": "dns-observation-review-1",
+        "outcome": "issue_resolved",
+    }
+    history = {"case_id": 7, "count": 1, "reviews": [review]}
+    monkeypatch.setattr(
+        network, "record_dns_recommendation_review", lambda *args: review
+    )
+    monkeypatch.setattr(
+        network, "get_dns_recommendation_reviews", lambda case_id: history
+    )
+
+    response = client.post(
+        "/api/v1/network/dns/cases/7/recommendation-reviews",
+        json={
+            "recommendation_id": "dns-observation-review-1",
+            "outcome": "issue_resolved",
+            "notes": "Approved checks completed.",
+            "evidence_after": [{"source": "synthetic_test"}],
+        },
+    )
+    assert response.status_code == 200
+    assert response.json() == review
+    assert client.get(
+        "/api/v1/network/dns/cases/7/recommendation-reviews"
+    ).json() == history
+
+
+def test_dns_recommendation_review_rejects_invalid_payload():
+    response = client.post(
+        "/api/v1/network/dns/cases/7/recommendation-reviews",
+        json={
+            "recommendation_id": " ",
+            "outcome": "issue_resolved",
+            "notes": "",
+        },
+    )
+    assert response.status_code == 422

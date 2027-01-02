@@ -46,3 +46,27 @@ against a copy stored only in the same NEXUS database.
 
 All tests use synthetic records. Never export original evidence snapshots or
 case notes merely to establish an integrity anchor.
+
+
+## External receipt consistency checks
+
+NEXUS can validate a provider/operator receipt supplied as JSON through
+`verify_external_anchor_receipt`. The expected receipt format is
+`nexus-external-anchor-receipt-v1` and includes:
+
+- Provider label and object reference/version.
+- Timezone-aware ISO 8601 storage timestamp.
+- SHA-256 digest of the exact canonical anchor payload.
+- Retention mode (`immutable`, `append_only`, or `unspecified`).
+- Optional timezone-aware retention-until timestamp.
+
+The verifier checks required fields, supported values, timestamp syntax, and
+that the receipt digest matches the package generated from the current
+locally verified case. A consistent receipt is labelled
+`receipt_consistent_unverified`, never authenticated.
+
+This is deliberately not cryptographic provider verification. A JSON receipt
+can be fabricated or altered. Provider signatures, authenticated API
+responses, independently trusted timestamps, object-lock configuration, and
+retention enforcement require a provider-specific integration and trust
+configuration. NEXUS makes no network requests in this milestone.

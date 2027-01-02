@@ -167,7 +167,10 @@ def assess_cross_layer_evidence_quality(
                 "not_observed" if correlation_count else "not_assessable"
             ),
             "conflicting_observations": {
-                "status": "potential_conflict_needs_review" if detected_conflicts else "not_observed_or_not_assessable",
+                "status": (
+                    "potential_conflict_needs_review"
+                    if detected_conflicts else "not_observed_or_not_assessable"
+                ),
                 "conflict_count": len(detected_conflicts),
                 "items": detected_conflicts,
             },
@@ -236,12 +239,10 @@ def _empty_result(limit: int) -> dict[str, Any]:
             "cases_with_multi_source_agreement": 0,
             "correlation_count": 0,
             "multi_source_correlation_count": 0,
-        },
-        "case_assessments": [],
-        "summary": {
             "cases_with_potential_conflicts": 0,
             "potential_conflict_count": 0,
         },
+        "case_assessments": [],
         "method": "At least one saved cross-layer case is required for evidence assessment.",
         "root_cause_confirmed": False,
         "attack_confirmed": False,

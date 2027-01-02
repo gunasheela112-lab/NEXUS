@@ -16,6 +16,12 @@ curl -X POST http://127.0.0.1:8000/api/v1/identity/bootstrap \
 
 The bootstrap endpoint creates the first administrator only. It refuses subsequent bootstrap attempts. Once the administrator is created, remove `NEXUS_IDENTITY_BOOTSTRAP_TOKEN` from the runtime environment.
 
+## Sign-in abuse protection
+
+The sign-in endpoint allows up to five attempts from the same direct client address in a rolling 15-minute window. A further attempt receives HTTP 429 with a `Retry-After` header. A successful sign-in clears that source's failed-attempt window.
+
+The limiter is process-local and keeps source addresses in memory only; it does not write them to the NEXUS database or application logs. It is a basic local-use safeguard, not a distributed rate limiter. When running multiple workers or behind a reverse proxy, deploy an appropriately shared rate limiter and configure trusted proxy handling before relying on source-based limits. Forwarded client-address headers are deliberately ignored.
+
 ## Dashboard sign-in
 
 Open the local dashboard and sign in with the operator username and password. The dashboard keeps the returned bearer token in JavaScript memory only. It is not written to localStorage, sessionStorage, cookies, URLs, or logs. Refreshing the page ends the browser-side session and requires another sign-in.

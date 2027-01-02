@@ -11,6 +11,14 @@ from app.services.baselines import analyse_network_baselines
 from app.services.case_activity import get_case_activity, record_case_activity
 from app.services.connectivity import get_connectivity_checks
 from app.services.cross_layer_investigation import build_cross_layer_investigation
+from app.services.cross_layer_cases import (
+    create_cross_layer_case,
+    get_cross_layer_case_activity,
+    get_cross_layer_case_report,
+    list_cross_layer_cases,
+    record_cross_layer_case_activity,
+    update_cross_layer_case_status,
+)
 from app.services.correlation import build_correlation_analysis
 from app.services.dns_reliability import analyse_dns_resolver_reliability
 from app.services.dns_diagnosis import diagnose_dns_failures
@@ -218,6 +226,29 @@ class CrossLayerInvestigationRequest(BaseModel):
     """Optional, bounded security-event metadata for a unified investigation."""
 
     events: list[dict[str, object]] = Field(default_factory=list, max_length=500)
+
+
+
+
+
+class CrossLayerCaseRequest(BaseModel):
+    """Create a saved cross-layer case from supplied security events."""
+
+    title: str = Field(min_length=1, max_length=120)
+    notes: str = Field(default="", max_length=2000)
+    events: list[dict[str, object]] = Field(default_factory=list, max_length=500)
+
+
+class CrossLayerCaseStatusRequest(BaseModel):
+    """Explicit cross-layer case workflow status change."""
+
+    status: str
+
+
+class CrossLayerCaseNoteRequest(BaseModel):
+    """Append an analyst note to a cross-layer case."""
+
+    note: str = Field(min_length=1, max_length=2000)
 
 
 class NetworkBehaviourRequest(SecurityEventAnalysisRequest):
@@ -886,6 +917,73 @@ def correlate_supplied_security_events(
 
 
 
+
+
+
+
+
+@router.post("/security/cross-layer-cases")
+def create_saved_cross_layer_case(
+    request: CrossLayerCaseRequest,
+) -> dict[str, object]:
+    """Capture a cross-layer investigation snapshot as a persistent case."""
+    try:
+        snapshot = build_cross_layer_investigation(request.events)
+        return create_cross_layer_case(request.title, snapshot, request.notes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/cross-layer-cases")
+def list_saved_cross_layer_cases() -> dict[str, object]:
+    """List recent cross-layer investigation cases."""
+    return list_cross_layer_cases()
+
+
+@router.get("/security/cross-layer-cases/{case_id}/report")
+def get_saved_cross_layer_case_report(case_id: int) -> dict[str, object]:
+    """Return the original cross-layer evidence snapshot for a saved case."""
+    try:
+        return get_cross_layer_case_report(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.patch("/security/cross-layer-cases/{case_id}")
+def update_saved_cross_layer_case(
+    case_id: int,
+    request: CrossLayerCaseStatusRequest,
+) -> dict[str, object]:
+    """Update the explicit workflow status of a cross-layer case."""
+    try:
+        return update_cross_layer_case_status(case_id, request.status)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/security/cross-layer-cases/{case_id}/activity")
+def get_saved_cross_layer_case_activity(case_id: int) -> dict[str, object]:
+    """Read the append-only activity timeline for a cross-layer case."""
+    try:
+        return get_cross_layer_case_activity(case_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/security/cross-layer-cases/{case_id}/activity")
+def add_saved_cross_layer_case_activity(
+    case_id: int,
+    request: CrossLayerCaseNoteRequest,
+) -> dict[str, object]:
+    """Append an analyst note to a cross-layer case timeline."""
+    try:
+        return record_cross_layer_case_activity(case_id, request.note)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/security/cross-layer-investigation")

@@ -45,7 +45,10 @@ from app.services.network_behaviour import build_network_behaviour_intelligence
 from app.services.network_context import get_network_context
 from app.services.network_health import get_network_health
 from app.services.infrastructure_intelligence import build_infrastructure_intelligence
-from app.services.infrastructure_history import (\n    get_infrastructure_assessment_history,\n    record_infrastructure_assessment,\n)
+from app.services.infrastructure_history import (
+    get_infrastructure_assessment_history,
+    record_infrastructure_assessment,
+)
 from app.services.network_integrity import analyse_network_integrity
 from app.services.network_integrity_history import (
     get_network_integrity_history,

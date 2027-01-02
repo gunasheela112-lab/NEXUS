@@ -517,3 +517,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Locally administered/randomised, multicast, and invalid MAC addresses are not assigned a vendor. Unmatched entries remain unresolved rather than being guessed.
 - A registry assignment identifies the registered address-block organisation only. It does not prove device model, owner, physical identity, or current manufacturer; registry snapshots can be incomplete or outdated.
 - No MAC address or lookup query is sent externally. Tests use synthetic assignments and non-identifying sample addresses.
+
+
+## Gateway and DNS infrastructure change history
+
+- Added `app/services/infrastructure_history.py` to save explicitly requested gateway/DNS assessment snapshots in the local SQLite database.
+- Added `POST /api/v1/network/infrastructure/intelligence/history` to run the existing bounded read-only assessment and save a compact gateway/DNS state snapshot.
+- Added `GET /api/v1/network/infrastructure/intelligence/history` to retrieve recent snapshots and compare consecutive assessments.
+- Detects gateway address changes, gateway ICMP reachability changes, DNS server-list changes, and per-resolver test-result changes.
+- Persistence is opt-in through the POST endpoint; ordinary infrastructure intelligence GET requests remain non-persistent. The saved records can contain real local gateway and DNS addresses, so they remain in the configured local database and should not be published.
+- Comparisons describe observed state changes only. ICMP/DNS failures may reflect filtering or transient conditions and do not prove infrastructure failure or malicious activity.
+- Added synthetic tests for first-snapshot behaviour, configuration changes, reachability changes, bounded history, and API validation. No packet payloads are stored, no external lookup is made, and no network settings are changed.

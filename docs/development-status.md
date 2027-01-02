@@ -871,3 +871,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - This is symmetric HMAC, not an asymmetric digital signature. It does not independently authenticate a source, prevent replay/deletion, or protect against an attacker who can access both the key and database. Only the active configured key is currently supported for verification.
 - Added synthetic tests for successful verification, content tampering, missing/short keys, invalid labels, and key rotation mismatch.
 - No key material or real network identifiers are included in repository files.
+
+
+## Saved evidence integrity verification in case reports
+
+- Consolidated cross-layer case reports now verify every saved evidence record found in the snapshot evidence list and correlation evidence lists against its HMAC seal.
+- Reports provide aggregate record counts and status counts only; integrity summaries do not expose entity identifiers or evidence payloads.
+- Distinguishes valid seals, tampered records, missing seals, missing/invalid key configuration, and key-ID mismatches through the verifier status categories.
+- A report is marked fully verified only when at least one record exists and every assessed record verifies with the active configured key.
+- Missing evidence, missing seals, unavailable keys, or any failed verification never count as verified.
+- Verification is performed when the report is generated; it does not modify saved evidence or create a separate tamper-proof audit log.
+- HMAC limitations remain: shared-secret trust, no independent source authentication, no replay/deletion protection, and no protection against an attacker with both database and key access.

@@ -781,3 +781,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Contradictory observations are explicitly marked `not_assessed`: the current saved evidence model does not define validated opposing-signal pairs.
 - No numeric confidence score or attack probability is calculated. Output omits case titles, notes, entity identifiers, and evidence payloads.
 - Added synthetic tests for coverage bands, source agreement, privacy exclusions, unavailable history, and API validation.
+
+
+## Cross-layer contradiction detection
+
+- Extended evidence-quality analysis to identify potential conflicts only when saved evidence includes the same explicit `observation_key`, different scalar `observation_value` values, timestamps, and at least two known source categories.
+- Comparisons are limited to a 15-minute timestamp window; older observations are not treated as direct conflicts.
+- Responses expose the compared field name, source categories, observation count, and time span, but never the actual values or entity identifiers.
+- Flags are labelled `potential_conflict_needs_review`; they are not proof of contradictory ground truth, attack activity, or root cause.
+- Historical snapshots without explicit comparable values remain not observed/not assessable.
+- Added synthetic tests for positive conflict flags, privacy exclusions, and stale-observation handling.

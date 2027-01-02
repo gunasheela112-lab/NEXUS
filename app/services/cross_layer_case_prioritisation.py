@@ -1,5 +1,6 @@
 """Transparent triage ranking for saved cross-layer investigation cases."""
 
+# ruff: noqa: I001
 import json
 import os
 import sqlite3
@@ -251,7 +252,8 @@ def prioritise_cross_layer_cases(
         "limitations": [
             "Evidence strength measures saved observation volume and source breadth, not validity.",
             "Recommendation outcomes are analyst-entered and are not independently verified.",
-            "Recurring patterns use source/signal labels and may reflect overlapping observations.",
+            "Recurring patterns use source/signal labels and may reflect "
+            "overlapping observations.",
             "Scores are workflow triage aids, not calibrated risk or attack probabilities.",
             "The response omits case titles, analyst notes, entity identifiers, and evidence payloads.",
             "No live checks, probes, external lookups, or infrastructure changes are performed.",

@@ -10,6 +10,10 @@ from app.services.correlation import correlate_evidence
 from app.services.discovery_history import get_discovery_events
 from app.services.dns_intelligence import get_dns_query_history
 from app.services.exposure_intelligence import build_service_exposure_intelligence
+from app.services.evidence_source_verification import (
+    assess_evidence_source,
+    assess_evidence_source_verification,
+)
 from app.services.security_event_intelligence import analyse_security_events
 
 COLLECTION_METHODS = {
@@ -37,6 +41,7 @@ def _attach_collection_provenance(
             ),
             "source_authenticity": "not_verified",
             "record_integrity": "not_checked",
+            "source_verification": assess_evidence_source(source),
             "timestamp_interpretation": (
                 "source_observation_time" if item.get("timestamp")
                 else "observation_time_not_available"
@@ -144,6 +149,7 @@ def build_cross_layer_investigation(
             "record_integrity": "not_checked",
         },
         "source_counts": dict(sorted(source_counts.items())),
+        "source_verification": assess_evidence_source_verification(evidence),
         "correlation_count": correlations["count"],
         "correlations": correlations["correlations"],
         "security_event_summary": {
@@ -170,6 +176,8 @@ def build_cross_layer_investigation(
             "Supplied security events are analysed in memory and are not stored.",
             "Collection provenance records NEXUS processing context, not independently "
             "verified source identity or authenticity.",
+            "No source category is trusted by default; source identity and record "
+            "integrity verification are not yet configured.",
             "Collection timestamps describe when NEXUS assembled the evidence, not "
             "when the underlying event necessarily occurred.",
             (

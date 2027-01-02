@@ -408,3 +408,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Added a dashboard panel showing gateway configuration, resolver results, device observations, historical health runs, and evidence-backed review signals.
 - Added synthetic unit tests for combined degraded observations and healthy observations.
 - The endpoint performs only bounded read-only checks. ICMP or DNS failures may be caused by filtering, policy, or transient conditions; they do not establish infrastructure failure or compromise.
+
+## Advanced network topology intelligence
+
+- Added `app/services/topology_intelligence.py` to combine the latest authorised logical topology, discovery history, comparable scan changes, and local gateway/DNS configuration context.
+- Added `GET /api/v1/network/topology/intelligence` as a read-only summary endpoint.
+- Reports subnet, responding-host, observed TCP-port and recent-change counts, with explicit evidence limitations.
+- Added a dashboard panel for topology summaries, recent discovery changes, and gateway context.
+- Added synthetic unit tests for current topology aggregation and the no-scan state.
+- Historical comparisons are limited to the latest comparable scans of the same subnet. TCP responses and subnet membership do not establish physical links, routing paths, device ownership, VLAN paths, or wireless associations.
+- No additional discovery probes are initiated by the intelligence endpoint; it reads previously recorded scan results and local configuration context.

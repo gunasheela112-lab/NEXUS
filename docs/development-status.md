@@ -893,3 +893,13 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Package generation fails closed when local provenance is missing or the snapshot no longer matches its manifest.
 - Added synthetic tests for privacy exclusions, matching/mismatching external payloads, local tampering, and legacy cases.
 - This provides an export/verification foundation, not proof of external anchoring. Provider authenticity, receipt authenticity, retention, and separate administration remain external responsibilities.
+
+
+## External anchor receipt consistency verification
+
+- Added `verify_external_anchor_receipt` to validate a supplied external-storage receipt against the exact SHA-256 digest of the anchor payload generated from the current locally verified case.
+- Checks receipt format, required provider/object metadata, timezone-aware storage timestamp, digest format and equality, supported retention mode, and optional retention-until timestamp.
+- Distinguishes inconsistent receipts from structurally and digest-consistent receipts.
+- Consistent receipts are explicitly labelled `receipt_consistent_unverified`; provider authenticity is never inferred from caller-supplied JSON.
+- No provider-specific API, signature validation, timestamp authority, network request, or automatic upload is implemented.
+- Added synthetic tests for matching receipts, wrong digests, malformed timestamps/retention modes, and local snapshot tampering.

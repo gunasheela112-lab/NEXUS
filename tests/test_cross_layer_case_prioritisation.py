@@ -1,7 +1,7 @@
 """Tests for transparent cross-layer case prioritisation."""
 
+# ruff: noqa: I001
 import json
-import sqlite3
 
 import pytest
 

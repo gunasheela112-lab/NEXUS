@@ -345,3 +345,74 @@ def verify_external_anchor_receipt_signature(
             "and must never be committed.",
         ],
     }
+
+
+def verify_external_anchor_end_to_end(
+    case_id: int,
+    receipt: object,
+    db_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Verify local provenance, receipt consistency, and trusted-key signature together.
+
+    A successful result means the current local snapshot is intact, the supplied
+    receipt describes the expected anchor payload, and its signature verifies
+    under an active operator-approved public key.
+    """
+    consistency = verify_external_anchor_receipt(case_id, receipt, db_path=db_path)
+    if not consistency.get("available") or not consistency.get("receipt_consistent"):
+        return {
+            "available": consistency.get("available", False),
+            "status": consistency.get("status", "receipt_inconsistent"),
+            "local_integrity_verified": consistency.get("available") is True,
+            "receipt_consistent": False,
+            "signature_verified": False,
+            "receipt_authenticated": False,
+            "external_anchor_verified": False,
+            "consistency_status": consistency.get("status"),
+            "signature_status": "not_attempted",
+            "reasons": consistency.get("reasons", []),
+            "limitations": [
+                "End-to-end verification stops when local provenance or receipt consistency fails."
+            ],
+        }
+
+    from app.services.trusted_external_anchor_keys import (
+        verify_external_anchor_receipt_with_registry,
+    )
+
+    signature = verify_external_anchor_receipt_with_registry(receipt, db_path=db_path)
+    signature_verified = signature.get("signature_verified") is True
+    return {
+        "available": True,
+        "status": (
+            "external_anchor_verified"
+            if signature_verified
+            else "receipt_consistent_signature_unverified"
+        ),
+        "local_integrity_verified": True,
+        "receipt_consistent": True,
+        "signature_verified": signature_verified,
+        "receipt_authenticated": signature_verified,
+        "external_anchor_verified": signature_verified,
+        "consistency_status": consistency["status"],
+        "signature_status": signature.get("status", "signature_verification_unavailable"),
+        "signature_algorithm": signature.get("signature_algorithm"),
+        "signature_key_id": signature.get("signature_key_id"),
+        "anchor_reference": build_external_anchor_package(
+            case_id, db_path=db_path
+        )["payload"]["anchor_reference"],
+        "provider": consistency.get("provider"),
+        "object_reference": consistency.get("object_reference"),
+        "object_version": consistency.get("object_version"),
+        "stored_at": consistency.get("stored_at"),
+        "retention_mode": consistency.get("retention_mode"),
+        "retention_until": consistency.get("retention_until"),
+        "limitations": [
+            "A valid signature authenticates receipt content under the configured trusted public key.",
+            "This does not independently prove that the provider stored the object or enforced retention.",
+            "Provider identity depends on out-of-band verification of the public-key fingerprint.",
+            "Timestamp accuracy and retention enforcement require independent provider or trusted timestamp evidence.",
+            "The local SQLite key registry and its audit table are not tamper-proof against database administrators.",
+            "No external provider API or network request is performed.",
+        ],
+    }

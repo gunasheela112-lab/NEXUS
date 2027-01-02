@@ -9,11 +9,11 @@ from app.services.alerts import get_alert_history
 from app.services.correlation import correlate_evidence
 from app.services.discovery_history import get_discovery_events
 from app.services.dns_intelligence import get_dns_query_history
-from app.services.exposure_intelligence import build_service_exposure_intelligence
 from app.services.evidence_source_verification import (
     assess_evidence_source,
     assess_evidence_source_verification,
 )
+from app.services.exposure_intelligence import build_service_exposure_intelligence
 from app.services.security_event_intelligence import analyse_security_events
 
 COLLECTION_METHODS = {

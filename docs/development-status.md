@@ -728,3 +728,15 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Recurrence can reflect overlapping observations or benign common conditions; it does not establish shared root cause, compromise, or attack. Analyst review outcomes are not independently verified.
 - Analysis uses saved snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
 - Added synthetic tests for minimum recurrence, case-based counts, identifier omission, review outcome aggregation, empty history, differing patterns, and API bounds.
+
+
+## Cross-layer analyst outcome intelligence
+
+- Added `app/services/cross_layer_case_outcomes.py` to summarise analyst-recorded recommendation outcomes across the newest bounded set of saved cross-layer cases.
+- Recommendations are regenerated from their original saved evidence snapshots. Results group counts by recommendation category and priority, including reviewed versus pending items.
+- Latest outcome counts use the most recent review per recommendation. Separate review-attempt counts preserve the history of repeated attempts without counting them as multiple completed recommendations.
+- Added `GET /api/v1/network/security/cross-layer-cases/intelligence/recommendation-outcomes` with a bounded case limit of 1–100.
+- The response omits case titles, analyst notes, entity identifiers, and evidence payloads.
+- Outcomes are analyst-entered and not independently verified. Labels such as `issue_resolved` and `no_issue_found` are not proof of remediation; counts are not success rates or model-accuracy measurements.
+- Analysis uses saved snapshots and review records only. It performs no live checks, probes, external lookups, or infrastructure changes.
+- Added synthetic tests for pending/reviewed counts, latest outcome precedence, repeated attempts, category aggregation, identifier omission, empty history, and API bounds.

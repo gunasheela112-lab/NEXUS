@@ -673,3 +673,16 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Case listing omits the detailed snapshot. Reports return the original evidence and warn that saved identifiers may be sensitive local network data; keep the database private.
 - Creation requires available cross-layer evidence. Supplied security events are analysed for the snapshot and are not separately persisted by the event-analysis service.
 - Added synthetic tests for snapshot persistence, reporting, status changes, append-only activity, missing evidence, and API validation. No live probes, packet capture, automatic blocking, or infrastructure changes are performed.
+
+
+
+
+## Cross-layer investigation recommendations
+
+- Added `app/services/cross_layer_recommendations.py` to convert correlated evidence into deterministic, prioritised manual verification steps.
+- Recommendations are tailored to DNS answers, authorised discovery/service exposure changes, active health alerts, and supplied security-event patterns. They include source coverage, rationale, expected observations, and authorisation requirements.
+- Evidence severity maps to triage priority (critical/high to high, warning/review to medium, otherwise informational); this is a workflow aid, not calibrated risk or attack probability.
+- When evidence exists without a multi-source correlation, the engine recommends improving time alignment and independent source coverage rather than inventing a cause. Empty investigations return no recommendations.
+- Added `POST /api/v1/network/security/cross-layer-investigation/recommendations` for fresh analysis and `GET /api/v1/network/security/cross-layer-cases/{case_id}/recommendations` for guidance based on a saved snapshot.
+- Guidance is non-executing. NEXUS does not launch probes, inspect payloads, block traffic, or change network settings. Suggested checks must be performed by authorised operators.
+- Added synthetic tests for source-specific guidance, priority mapping, uncorrelated/empty evidence, API responses, and missing cases.

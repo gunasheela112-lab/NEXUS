@@ -835,3 +835,25 @@ def test_cross_layer_consolidated_report_returns_not_found(monkeypatch):
         "/api/v1/network/security/cross-layer-cases/999/consolidated-report"
     )
     assert response.status_code == 404
+
+
+def test_cross_layer_case_priorities_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "cases_analysed": 1,
+        "prioritised_case_count": 1,
+        "prioritised_cases": [{"case_id": 7, "priority": "medium"}],
+    }
+    monkeypatch.setattr(network, "prioritise_cross_layer_cases", lambda limit=100: expected)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/intelligence/priorities"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_case_priorities_endpoint_validates_limit():
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/intelligence/priorities?limit=101"
+    )
+    assert response.status_code == 422

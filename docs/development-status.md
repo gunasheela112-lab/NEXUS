@@ -428,3 +428,11 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Persistence is opt-in: the existing stateless `POST /api/v1/network/security/network-integrity` endpoint remains available without saving history.
 - Saved records retain supplied observation metadata, which may include IP and MAC identifiers. The dashboard warns users not to submit sensitive real network data unless they intend local storage. Synthetic fixtures are used in automated tests.
 - This feature does not capture packets, perform ARP/DHCP probing, prove spoofing or malicious intent, transmit observations externally, or change network settings.
+
+## Comparative network behaviour trends
+
+- Added `app/services/network_behaviour_trends.py` to compare two consecutive, non-overlapping windows of saved health-check observations for each target.
+- Compares reachability availability and median successful-check latency; classifies each target as degrading, improving, stable, or insufficient history.
+- Added `GET /api/v1/network/health/behaviour-trends` with bounded history, window-size, and minimum-sample parameters.
+- Added a dashboard panel showing classifications, availability and latency changes, sample sufficiency, and limitations.
+- Uses deterministic thresholds and locally stored observations only. It does not train a predictive model, infer malicious activity, collect packet payloads, add active probes, or change network configuration.

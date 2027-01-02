@@ -28,7 +28,7 @@ Open the local dashboard and sign in with the operator username and password. Th
 
 Sign out to revoke the current server-side session. Sessions expire after the configured eight-hour lifetime. Deactivated operator accounts have their sessions revoked.
 
-## Operator administration
+Operator session rows that have been expired or revoked for more than 30 days are pruned opportunistically during successful sign-in. Recent revoked/expired rows are retained for the short retention window; session tokens themselves are stored only as hashes.\n\n## Operator administration
 
 An administrator can create analyst or administrator accounts through the identity API:
 

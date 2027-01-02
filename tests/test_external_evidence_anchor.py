@@ -330,7 +330,6 @@ def test_end_to_end_verification_rejects_signed_receipt_with_wrong_payload_diges
 
     db = tmp_path / "nexus.db"
     created = create_cross_layer_case("Synthetic mismatched receipt", _snapshot(), db_path=db)
-    package = build_external_anchor_package(created["id"], db_path=db)
     receipt = _registered_signed_receipt(db, "0" * 64)
 
     result = verify_external_anchor_end_to_end(created["id"], receipt, db_path=db)

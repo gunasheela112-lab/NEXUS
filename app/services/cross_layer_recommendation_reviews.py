@@ -1,5 +1,6 @@
 """Append-only analyst verification records for cross-layer recommendations."""
 
+# ruff: noqa: I001
 import json
 import os
 import sqlite3

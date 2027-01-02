@@ -120,7 +120,8 @@ def analyse_cross_layer_case_activity_trends(
         "limitations": [
             "This compares case creation order, not equal-duration calendar periods.",
             "Different window sizes are normalised using per-case rates.",
-            "A change can reflect case selection or reporting-volume differences, not live conditions.",
+            "A change can reflect case selection or reporting-volume differences, "
+            "not live conditions.",
             "Signal labels are descriptive and do not establish an attack or root cause.",
             "No case titles, notes, entity identifiers, or evidence payloads are returned.",
             "Only saved snapshots are analysed; no live checks or infrastructure changes occur.",

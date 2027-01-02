@@ -73,3 +73,51 @@ def test_interface_name_fallback_remains_supported(tmp_path):
     device = build_device_intelligence(database)["devices"][0]
     assert device["identity"] == "interface:Loopback"
     assert device["mac_address_type"] == "unknown"
+
+
+def test_device_vendor_is_resolved_from_local_registry(tmp_path):
+    database = tmp_path / "nexus.db"
+    registry = tmp_path / "oui.csv"
+    registry.write_text(
+        "Registry,Assignment,Organization Name,Organization Address\n"
+        "MA-L,001122,Example Systems,Example Address\n",
+        encoding="utf-8",
+    )
+    record_inventory_observation(
+        [{
+            "name": "Interface C",
+            "mac_address": "00:11:22:33:44:55",
+            "is_up": True,
+            "speed_mbps": 1000,
+            "addresses": [],
+        }],
+        database,
+    )
+
+    device = build_device_intelligence(database, registry)["devices"][0]
+    assert device["vendor"] == "Example Systems"
+    assert device["vendor_lookup_status"] == "resolved"
+    assert device["vendor_assignment"] == "001122"
+
+
+def test_local_randomised_mac_is_not_vendor_resolved(tmp_path):
+    database = tmp_path / "nexus.db"
+    registry = tmp_path / "oui.csv"
+    registry.write_text(
+        "Assignment,Organization Name\n001122,Example Systems\n",
+        encoding="utf-8",
+    )
+    record_inventory_observation(
+        [{
+            "name": "Interface D",
+            "mac_address": "02:11:22:33:44:55",
+            "is_up": True,
+            "speed_mbps": 100,
+            "addresses": [],
+        }],
+        database,
+    )
+
+    device = build_device_intelligence(database, registry)["devices"][0]
+    assert device["vendor_lookup_status"] == "locally_administered"
+    assert device["vendor_assignment"] is None

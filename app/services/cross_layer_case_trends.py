@@ -148,11 +148,13 @@ def analyse_cross_layer_case_trends(
             "Only the newest bounded set of saved cases is analysed."
         ),
         "limitations": [
-            "Repeated patterns can arise from overlapping observations or common benign conditions.",
+            "Repeated patterns can arise from overlapping observations "
+            "or common benign conditions.",
             "Case recurrence does not establish a shared root cause, compromise, or attack.",
             "Review outcomes are analyst-supplied and are not independently verified.",
             "The response omits case titles, notes, IP addresses, domains, and evidence payloads.",
-            "This analysis uses saved snapshots only and performs no live checks or infrastructure changes.",
+            "This analysis uses saved snapshots only and performs no live checks "
+            "or infrastructure changes.",
         ],
         "root_cause_confirmed": False,
         "attack_confirmed": False,

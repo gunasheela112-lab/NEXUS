@@ -481,3 +481,11 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - SQLite triggers now reject direct updates and deletes to `anomaly_signal_reviews`, enforcing append-only behaviour at the database layer as well as through the API.
 - Tests verify that both operations fail and the original disposition remains unchanged.
 - This protects records from ordinary application-level mutation; it is not tamper-proof against an administrator who can alter the database schema or file.
+
+
+## Analyst review dashboard analytics
+
+- Added an Analyst Review Effectiveness Summary panel to the dashboard.
+- The panel displays disposition totals, unique reviewed signal count, per-category breakdowns and the latest review timestamp from `GET /api/v1/network/anomalies/quality/review-summary`.
+- Dashboard refresh now retrieves the grouped signal-quality report and the review summary explicitly, keeping the signal-quality data aligned with its corresponding dashboard variable.
+- Metrics remain descriptive counts of analyst-entered labels, not detection accuracy or false-positive rates.

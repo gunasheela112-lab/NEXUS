@@ -770,3 +770,14 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - Case reporting volume and selection can influence the apparent trend; results do not establish changes in live network conditions, root cause, or attack.
 - Responses include only source/signal labels and aggregate counts, excluding case titles, notes, entity identifiers, and evidence payloads.
 - Added synthetic tests for minimum history, rate comparisons, direction, privacy exclusions, and limit validation.
+
+
+## Cross-layer evidence coverage and source agreement
+
+- Added `app/services/cross_layer_case_evidence_quality.py` to assess saved case evidence breadth and existing multi-source correlations.
+- Added `GET /api/v1/network/security/cross-layer-cases/intelligence/evidence-quality` with a bounded case limit of 1–100.
+- Coverage bands: limited (one source), moderate (two or three), and broad (four or five known sources).
+- Source agreement means an existing correlation contains at least two distinct observation-source categories; it is not independent verification.
+- Contradictory observations are explicitly marked `not_assessed`: the current saved evidence model does not define validated opposing-signal pairs.
+- No numeric confidence score or attack probability is calculated. Output omits case titles, notes, entity identifiers, and evidence payloads.
+- Added synthetic tests for coverage bands, source agreement, privacy exclusions, unavailable history, and API validation.

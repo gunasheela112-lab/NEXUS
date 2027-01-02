@@ -857,3 +857,25 @@ def test_cross_layer_case_priorities_endpoint_validates_limit():
         "/api/v1/network/security/cross-layer-cases/intelligence/priorities?limit=101"
     )
     assert response.status_code == 422
+
+
+def test_cross_layer_case_trends_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "cases_analysed": 2,
+        "recurring_pattern_count": 1,
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(network, "analyse_cross_layer_case_trends", lambda limit=100: expected)
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/intelligence/trends"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_cross_layer_case_trends_endpoint_validates_limit():
+    response = client.get(
+        "/api/v1/network/security/cross-layer-cases/intelligence/trends?limit=101"
+    )
+    assert response.status_code == 422

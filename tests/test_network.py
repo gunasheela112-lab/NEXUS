@@ -602,3 +602,30 @@ def test_dns_case_intelligence_trends_endpoint(monkeypatch):
 def test_dns_case_intelligence_trends_rejects_invalid_limit():
     response = client.get("/api/v1/network/dns/cases/intelligence/trends?limit=101")
     assert response.status_code == 422
+
+
+
+def test_dns_case_intelligence_priorities_endpoint(monkeypatch):
+    expected = {
+        "available": True,
+        "cases_analysed": 2,
+        "prioritised_case_count": 2,
+        "prioritised_cases": [{"case_id": 7, "priority": "high"}],
+        "root_cause_confirmed": False,
+        "attack_confirmed": False,
+    }
+    monkeypatch.setattr(
+        network, "prioritise_dns_investigation_cases", lambda limit: expected
+    )
+    response = client.get(
+        "/api/v1/network/dns/cases/intelligence/priorities?limit=25"
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_dns_case_intelligence_priorities_rejects_invalid_limit():
+    response = client.get(
+        "/api/v1/network/dns/cases/intelligence/priorities?limit=101"
+    )
+    assert response.status_code == 422

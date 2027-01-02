@@ -489,3 +489,10 @@ Presence is based on the latest recorded scan, not continuous monitoring. An int
 - The panel displays disposition totals, unique reviewed signal count, per-category breakdowns and the latest review timestamp from `GET /api/v1/network/anomalies/quality/review-summary`.
 - Dashboard refresh now retrieves the grouped signal-quality report and the review summary explicitly, keeping the signal-quality data aligned with its corresponding dashboard variable.
 - Metrics remain descriptive counts of analyst-entered labels, not detection accuracy or false-positive rates.
+
+
+## Analyst review summary API verification
+
+- Added API-level coverage for the review summary response contract and query-limit forwarding.
+- Added boundary checks confirming the endpoint rejects limits below 1 and above 500 with HTTP 422.
+- Service tests continue to cover disposition totals, category aggregation, unique signal counts and empty history.

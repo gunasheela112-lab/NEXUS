@@ -11,7 +11,12 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
         "get_dns_query_history",
         lambda **kwargs: {
             "count": 1,
-            "events": [{"response_ips": ["198.51.100.20"], "queried_at": "2027-01-01T00:00:00Z"}],
+            "events": [
+                {
+                    "response_ips": ["198.51.100.20"],
+                    "queried_at": "2027-01-01T00:00:00Z",
+                }
+            ],
         },
     )
     monkeypatch.setattr(
@@ -29,7 +34,13 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
         lambda **kwargs: {
             "available": True,
             "count": 1,
-            "findings": [{"entity": "198.51.100.20", "signal": "new_service_exposure", "priority": "high"}],
+            "findings": [
+                {
+                    "entity": "198.51.100.20",
+                    "signal": "new_service_exposure",
+                    "priority": "high",
+                }
+            ],
         },
     )
     monkeypatch.setattr(
@@ -48,9 +59,21 @@ def test_cross_layer_investigation_correlates_shared_synthetic_ip(monkeypatch):
 def test_cross_layer_investigation_includes_supplied_security_patterns(monkeypatch):
     from app.services import cross_layer_investigation as module
 
-    monkeypatch.setattr(module, "get_dns_query_history", lambda **kwargs: {"count": 0, "events": []})
-    monkeypatch.setattr(module, "get_discovery_events", lambda **kwargs: {"available": False, "count": 0, "events": []})
-    monkeypatch.setattr(module, "build_service_exposure_intelligence", lambda **kwargs: {"available": False, "count": 0, "findings": []})
+    monkeypatch.setattr(
+        module,
+        "get_dns_query_history",
+        lambda **kwargs: {"count": 0, "events": []},
+    )
+    monkeypatch.setattr(
+        module,
+        "get_discovery_events",
+        lambda **kwargs: {"available": False, "count": 0, "events": []},
+    )
+    monkeypatch.setattr(
+        module,
+        "build_service_exposure_intelligence",
+        lambda **kwargs: {"available": False, "count": 0, "findings": []},
+    )
     monkeypatch.setattr(module, "get_alert_history", lambda **kwargs: {"active": [], "active_count": 0})
     events = [
         {

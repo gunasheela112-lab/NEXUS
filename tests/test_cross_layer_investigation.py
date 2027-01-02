@@ -74,7 +74,11 @@ def test_cross_layer_investigation_includes_supplied_security_patterns(monkeypat
         "build_service_exposure_intelligence",
         lambda **kwargs: {"available": False, "count": 0, "findings": []},
     )
-    monkeypatch.setattr(module, "get_alert_history", lambda **kwargs: {"active": [], "active_count": 0})
+    monkeypatch.setattr(
+        module,
+        "get_alert_history",
+        lambda **kwargs: {"active": [], "active_count": 0},
+    )
     events = [
         {
             "event_type": "authentication_failure",
